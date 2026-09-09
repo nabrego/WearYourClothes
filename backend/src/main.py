@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
-    title="WhereYourClothes API"
+    title="WearYourClothes API"
 )
 
 @app.middleware("http")
