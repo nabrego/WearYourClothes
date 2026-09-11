@@ -31,11 +31,11 @@ services:
   db:
     image: postgres:17
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: packing_app
+      POSTGRES_DB: wearyourclothes
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
