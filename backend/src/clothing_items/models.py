@@ -1,13 +1,21 @@
-import enum
+import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, Integer, Numeric, String, func
+from sqlalchemy import CheckConstraint, Date, DateTime, Integer, Numeric, String, func
 from sqlalchemy import Enum as SAEnum
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.orm.properties import ForeignKey
 
+from src.clothing_items.constants import (
+    ClothingCategory,
+    ClothingStatus,
+    ClothingType,
+    Formality,
+    WarmthLevel,
+)
 from src.database import Base
 
 if TYPE_CHECKING:
@@ -15,50 +23,24 @@ if TYPE_CHECKING:
     from src.users.models import User
 
 
-class ClothingCategory(str, enum.Enum):
-    TOP = "top"
-    BOTTOM = "bottom"
-    OUTERWEAR = "outerwear"
-    FOOTWEAR = "footwear"
-    ACCESSORY = "accessory"
-
-
-class WarmthLevel(str, enum.Enum):
-    LIGHT = "light"
-    MEDIUM = "medium"
-    HEAVY = "heavy"
-
-
-class Formality(str, enum.Enum):
-    CASUAL = "casual"
-    ATHLETIC = "athletic"
-    BUSINESS = "business"
-    FORMAL = "formal"
-
-
-class ClothingStatus(str, enum.Enum):
-    ACTIVE = "active"
-    RETIRED = "retired"
-    DONATED = "donated"
-
-
 class ClothingItem(Base):
     __tablename__ = "clothing_items"
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
         ForeignKey("users.id"),
         nullable=False,
     )
 
-    name: Mapped[str | None] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(100))
 
     image_key: Mapped[str] = mapped_column(String(512), unique=True)
 
     category: Mapped[ClothingCategory] = mapped_column(SAEnum(ClothingCategory))
 
-    subcategory: Mapped[str | None] = mapped_column(String(50))
+    clothing_type: Mapped[ClothingType] = mapped_column(SAEnum(ClothingType))
 
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
 
@@ -135,7 +117,7 @@ class ClothingItemColor(Base):
         primary_key=True,
     )
 
-    percent_coverage: Mapped[int] = mapped_column(Integer)
+    percent_coverage: Mapped[int] = mapped_column(Integer, CheckConstraint('percent_coverage > 0 AND percent_coverage < 100'))
 
     clothing_item: Mapped[ClothingItem] = relationship(
         back_populates="colors"

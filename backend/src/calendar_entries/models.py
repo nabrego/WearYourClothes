@@ -1,7 +1,9 @@
+import uuid
 from datetime import date
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Date, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.orm.properties import ForeignKey
 
@@ -20,7 +22,8 @@ class CalendarEntry(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
         ForeignKey("users.id"),
         nullable=False,
     )
