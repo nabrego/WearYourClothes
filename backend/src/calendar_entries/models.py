@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 class CalendarEntry(Base):
     __tablename__ = "calendar_entries"
     __table_args__ = (
-        UniqueConstraint("user_id", "date", name="uq_calendar_entries_user_date"),
+        UniqueConstraint("user_id", "calendar_date", name="uq_calendar_entries_user_date"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -33,7 +33,7 @@ class CalendarEntry(Base):
         nullable=False,
     )
 
-    date: Mapped[date] = mapped_column(Date, nullable=False)
+    calendar_date: Mapped[date] = mapped_column(Date, nullable=False)
 
     user: Mapped["User"] = relationship(
         back_populates="calendar_entries"

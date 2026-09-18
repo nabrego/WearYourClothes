@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from src.calendar_entries.schemas import CalendarEntriesResponse
-from src.clothing_items.schemas import ClothingItemColorResponse
+from src.clothing_items.schemas import ClothingItemResponse
 
 
 class OutfitCreate(BaseModel):
@@ -16,6 +16,6 @@ class OutfitResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    is_faorite: bool | None
-    clothing_items: list[ClothingItemColorResponse]
+    is_favorite: bool | None
+    clothing_items: list[ClothingItemResponse]
     calendar_entries: list[CalendarEntriesResponse]
