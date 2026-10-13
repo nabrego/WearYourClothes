@@ -6,6 +6,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+from src.auth import models as auth_models  # noqa: F401
 from src.calendar_entries import models as calendar_entries_models  # noqa: F401
 from src.clothing_items import models as clothing_items_models  # noqa: F401
 from src.config import settings

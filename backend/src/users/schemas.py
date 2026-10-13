@@ -3,16 +3,13 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr
 
 
-class UserCreate(BaseModel):
-    username: str
-    email: EmailStr
-
 class UserUpdate(BaseModel):
-    username: str
+    display_name: str
 
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    username: str
+    display_name: str
     email: EmailStr
+    onboarding_completed: bool

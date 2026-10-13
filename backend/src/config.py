@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env.local", extra="ignore")
 
     database_url: str
+    frontend_origin: str
 
 @lru_cache
 def get_settings() -> Settings:

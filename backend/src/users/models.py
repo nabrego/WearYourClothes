@@ -21,7 +21,13 @@ class User(Base):
         default=uuid.uuid4,
     )
 
-    username: Mapped[str] = mapped_column(
+    google_sub: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=False,
+    )
+
+    display_name: Mapped[str] = mapped_column(
         String(255),
         unique=False,
         nullable=False,
@@ -32,6 +38,10 @@ class User(Base):
         unique=True,
         index=True,
         nullable=False,
+    )
+
+    onboarding_completed: Mapped[bool] = mapped_column(
+        default=False
     )
 
     clothing_items: Mapped[list["ClothingItem"]] = relationship(

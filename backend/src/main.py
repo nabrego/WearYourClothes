@@ -1,7 +1,15 @@
 import time
 
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRouter
+from starlette.middleware.sessions import SessionMiddleware
+
+from src.auth.config import auth_settings
+from src.auth.dependencies import get_current_user, require_csrf_for_unsafe_methods
+from src.auth.router import auth_router
+from src.config import settings
+from src.users.router import users_router
 
 app = FastAPI(
     title="WearYourClothes API"
@@ -17,12 +25,34 @@ async def add_process_time_header(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins="*",
+    allow_origins=[settings.frontend_origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
 )
 
-@app.get("/health", status_code=status.HTTP_200_OK)
-async def health_check():
-    return {"status": "ok"}
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=auth_settings.oauth_session_secret.get_secret_value(),
+)
+
+protected_API = APIRouter(
+    prefix="/api/v1",
+    dependencies=[
+        Depends(get_current_user),
+        Depends(require_csrf_for_unsafe_methods),
+    ]
+)
+
+protected_API.include_router(
+    users_router,
+    prefix="/users"
+)
+
+app.include_router(
+    protected_API
+)
+app.include_router(
+    auth_router,
+    prefix="/auth"
+)
