@@ -7,6 +7,7 @@ class CalendarEntriesCreate(BaseModel):
     outfit_id: int = Field(gt=0)
     calendar_date: date
 
+
 class CalendarEntriesUpdate(BaseModel):
     outfit_id: int | None = Field(default=None, gt=0)
     calendar_date: date | None = None
@@ -17,6 +18,7 @@ class CalendarEntriesUpdate(BaseModel):
         if value is None:
             raise ValueError("Field cannot be null")
         return value
+
 
 class CalendarEntriesResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

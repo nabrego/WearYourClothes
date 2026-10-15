@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from src.clothing_items.models import ClothingItem
     from src.outfits.models import Outfit
 
+
 class User(Base):
     __tablename__ = "users"
 
@@ -40,9 +41,7 @@ class User(Base):
         nullable=False,
     )
 
-    onboarding_completed: Mapped[bool] = mapped_column(
-        default=False
-    )
+    onboarding_completed: Mapped[bool] = mapped_column(default=False)
 
     clothing_items: Mapped[list["ClothingItem"]] = relationship(
         back_populates="user",

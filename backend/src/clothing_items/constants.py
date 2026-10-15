@@ -11,7 +11,7 @@ class ClothingCategory(str, enum.Enum):
 
 
 class ClothingType(str, enum.Enum):
-    #Tops
+    # Tops
     SHORT_SLEEVE_T_SHIRT = "short_sleeve_t_shirt"
     LONG_SLEEVE_T_SHIRT = "long_sleeve_t_shirt"
     BUTTON_UP_SHIRT = "button_up_shirt"
@@ -21,7 +21,7 @@ class ClothingType(str, enum.Enum):
     CARDIGAN = "cardigan"
     BLOUSE = "blouse"
 
-    #Bottoms
+    # Bottoms
     JEANS = "jeans"
     TROUSERS = "trousers"
     CARGO_PANTS = "cargo_pants"
@@ -29,7 +29,7 @@ class ClothingType(str, enum.Enum):
     SWEATPANTS = "sweatpants"
     SKIRT = "skirt"
 
-    #Outerwear
+    # Outerwear
     JACKET = "jacket"
     PUFFER_JACKET = "puffer_jacket"
     RAIN_JACKET = "rain_jacket"
@@ -38,14 +38,14 @@ class ClothingType(str, enum.Enum):
     HOODIE = "hoodie"
     VEST = "vest"
 
-    #Dresses
+    # Dresses
     DRESS = "dress"
     COCKTAIL_DRESS = "cocktail_dress"
     SUNDRESS = "sundress"
     SWEATER_DRESS = "sweater_dress"
 
-    #Footwear
-    SANDALS ="sandals"
+    # Footwear
+    SANDALS = "sandals"
     SNEAKERS = "sneakers"
     HEELS = "heels"
     BOOTS = "boots"
@@ -53,7 +53,7 @@ class ClothingType(str, enum.Enum):
     OXFORD_SHOES = "oxford_shoes"
     HIKING_SHOES = "hiking_shoes"
 
-    #Accessories
+    # Accessories
     BELT = "belt"
     HAT = "hat"
     BASEBALL_CAP = "baseball_cap"

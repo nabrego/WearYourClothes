@@ -28,24 +28,22 @@ def get_auth_service(
         session_ttl_seconds=auth_settings.session_ttl_seconds,
     )
 
+
 async def get_current_session(
     session: Annotated[AsyncSession, Depends(get_db)],
     session_token: Annotated[
         str | None,
-        Cookie(alias='wyc_session'),
-    ] = None
+        Cookie(alias="wyc_session"),
+    ] = None,
 ) -> LoginSession:
     if not session_token:
         raise NotAuthenticated()
 
     token_hash = hashlib.sha256(session_token.encode()).hexdigest()
 
-    statement = (
-        select(LoginSession)
-        .where(
-            LoginSession.token_hash == token_hash,
-            LoginSession.expires_at > datetime.now(UTC),
-        )
+    statement = select(LoginSession).where(
+        LoginSession.token_hash == token_hash,
+        LoginSession.expires_at > datetime.now(UTC),
     )
 
     login_session = await session.scalar(statement)
@@ -55,11 +53,12 @@ async def get_current_session(
 
     return login_session
 
+
 CurrentSession = Annotated[LoginSession, Depends(get_current_session)]
 
+
 async def get_current_user(
-    login_session: CurrentSession,
-    session: Annotated[AsyncSession, Depends(get_db)]
+    login_session: CurrentSession, session: Annotated[AsyncSession, Depends(get_db)]
 ) -> User:
     user = await session.get(User, login_session.user_id)
 
@@ -68,15 +67,14 @@ async def get_current_user(
 
     return user
 
+
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
 
 async def require_csrf_for_unsafe_methods(
     request: Request,
     login_session: CurrentSession,
-    csrf_token: Annotated[
-        str | None,
-        Header(alias="X-CSRF-Token")
-    ] = None,
+    csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
 ) -> None:
     if request.method in {"GET", "HEAD", "OPTIONS"}:
         return

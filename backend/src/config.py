@@ -9,8 +9,10 @@ class Settings(BaseSettings):
     database_url: str
     frontend_origin: str
 
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()  # pyright: ignore[reportCallIssue]
+
 
 settings = get_settings()

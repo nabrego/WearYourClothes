@@ -53,7 +53,9 @@ class AuthService:
                         if isinstance(name, str) and name.strip()
                         else email.split("@", 1)[0]
                     )
-                    user = User(google_sub=sub, email=email, display_name=display_name[:255])
+                    user = User(
+                        google_sub=sub, email=email, display_name=display_name[:255]
+                    )
                     self.session.add(user)
                     await self.session.flush()
 

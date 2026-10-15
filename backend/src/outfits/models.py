@@ -34,9 +34,7 @@ class Outfit(Base):
 
     is_favorite: Mapped[bool | None]
 
-    user: Mapped["User"] = relationship(
-        back_populates="outfits"
-    )
+    user: Mapped["User"] = relationship(back_populates="outfits")
 
     clothing_items: Mapped[list["ClothingItem"]] = relationship(
         secondary=outfit_clothing_items,

@@ -66,9 +66,7 @@ class ClothingItem(Base):
         onupdate=func.now(),
     )
 
-    user: Mapped["User"] = relationship(
-        back_populates="clothing_items"
-    )
+    user: Mapped["User"] = relationship(back_populates="clothing_items")
 
     colors: Mapped[list["ClothingItemColor"]] = relationship(
         back_populates="clothing_item",
@@ -79,6 +77,7 @@ class ClothingItem(Base):
         secondary="outfit_clothing_items",
         back_populates="clothing_items",
     )
+
 
 class Color(Base):
     __tablename__ = "colors"
@@ -103,7 +102,6 @@ class Color(Base):
     )
 
 
-
 class ClothingItemColor(Base):
     __tablename__ = "clothing_item_colors"
 
@@ -117,12 +115,11 @@ class ClothingItemColor(Base):
         primary_key=True,
     )
 
-    percent_coverage: Mapped[int] = mapped_column(Integer, CheckConstraint('percent_coverage > 0 AND percent_coverage < 100'))
-
-    clothing_item: Mapped[ClothingItem] = relationship(
-        back_populates="colors"
+    percent_coverage: Mapped[int] = mapped_column(
+        Integer,
+        CheckConstraint("percent_coverage > 0 AND percent_coverage <= 100"),
     )
 
-    color: Mapped[Color] = relationship(
-        back_populates="clothing_associations"
-    )
+    clothing_item: Mapped[ClothingItem] = relationship(back_populates="colors")
+
+    color: Mapped[Color] = relationship(back_populates="clothing_associations")

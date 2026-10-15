@@ -10,5 +10,6 @@ class LoginSessionCreate(BaseModel):
     expires_at: datetime
     csrf_token: str = Field(max_length=64)
 
+
 class CSRFTokenResponse(BaseModel):
     csrf_token: str = Field(max_length=64)

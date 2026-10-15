@@ -11,9 +11,8 @@ from src.auth.router import auth_router
 from src.config import settings
 from src.users.router import users_router
 
-app = FastAPI(
-    title="WearYourClothes API"
-)
+app = FastAPI(title="WearYourClothes API")
+
 
 @app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
@@ -22,6 +21,7 @@ async def add_process_time_header(request: Request, call_next):
     process_time = time.perf_counter() - start_time
     response.headers["X-Process-Time"] = str(process_time)
     return response
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -41,18 +41,10 @@ protected_API = APIRouter(
     dependencies=[
         Depends(get_current_user),
         Depends(require_csrf_for_unsafe_methods),
-    ]
+    ],
 )
 
-protected_API.include_router(
-    users_router,
-    prefix="/users"
-)
+protected_API.include_router(users_router, prefix="/users")
 
-app.include_router(
-    protected_API
-)
-app.include_router(
-    auth_router,
-    prefix="/auth"
-)
+app.include_router(protected_API)
+app.include_router(auth_router, prefix="/auth")

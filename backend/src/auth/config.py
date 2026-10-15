@@ -13,8 +13,10 @@ class AuthSettings(BaseSettings):
     oauth_session_secret: SecretStr
     session_ttl_seconds: int = 86400
 
+
 @lru_cache
 def get_auth_settings() -> AuthSettings:
-    return AuthSettings()   # pyright: ignore[reportCallIssue]
+    return AuthSettings()  # pyright: ignore[reportCallIssue]
+
 
 auth_settings = get_auth_settings()

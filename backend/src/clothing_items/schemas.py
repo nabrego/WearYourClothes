@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.clothing_items.constants import (
     ClothingCategory,
@@ -19,15 +19,18 @@ class ColorResponse(BaseModel):
     name: str = Field(max_length=50)
     hex: str = Field(max_length=7)
 
+
 class ClothingItemColorCreate(BaseModel):
-    color_id: int
-    percent_coverage: int = Field(ge=0, le=100)
+    color_id: int = Field(gt=0)
+    percent_coverage: int = Field(gt=0, le=100)
+
 
 class ClothingItemColorResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     color: ColorResponse
     percent_coverage: int = Field(ge=0, le=100)
+
 
 class ClothingItemCreate(BaseModel):
     name: str = Field(max_length=100)
@@ -41,16 +44,27 @@ class ClothingItemCreate(BaseModel):
     status: ClothingStatus | None = None
     colors: list[ClothingItemColorCreate] = Field(default_factory=list)
 
+
 class ClothingItemUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=100)
     image_key: str | None = Field(default=None, max_length=512)
     category: ClothingCategory | None = None
-    clothing_type: ClothingType
-    purchase_price: Decimal | None = Field(default=None, ge=0, max_digits=7, decimal_places=2)
+    clothing_type: ClothingType | None = None
+    purchase_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=7, decimal_places=2
+    )
     purchase_date: date | None = None
     warmth_level: WarmthLevel | None = None
     formality: Formality | None = None
     status: ClothingStatus | None = None
+
+    @field_validator("name", "image_key", "category", "clothing_type", "status")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
 
 class ClothingItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -60,7 +74,9 @@ class ClothingItemResponse(BaseModel):
     image_key: str = Field(max_length=512)
     category: ClothingCategory
     clothing_type: ClothingType
-    purchase_price: Decimal | None = Field(default=None, ge=0, max_digits=7, decimal_places=2)
+    purchase_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=7, decimal_places=2
+    )
     purchase_date: date | None = None
     warmth_level: WarmthLevel | None = None
     formality: Formality | None = None
