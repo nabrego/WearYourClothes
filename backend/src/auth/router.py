@@ -1,8 +1,7 @@
 from typing import Annotated
 
 from authlib.integrations.starlette_client import OAuthError
-from fastapi import APIRouter, Depends, Response
-from fastapi.requests import Request
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from src.auth.config import auth_settings
@@ -20,7 +19,10 @@ from src.config import settings
 auth_router = APIRouter()
 
 
-@auth_router.get("/google/login")
+@auth_router.get(
+    "/google/login",
+    status_code=status.HTTP_200_OK
+)
 async def google_login(request: Request):
     return await oauth.google.authorize_redirect(
         request,
@@ -28,9 +30,13 @@ async def google_login(request: Request):
     )
 
 
-@auth_router.get("/google/callback")
+@auth_router.get(
+    "/google/callback",
+    status_code=status.HTTP_303_SEE_OTHER,
+)
 async def google_callback(
-    request: Request, service: Annotated[AuthService, Depends(get_auth_service)]
+    request: Request,
+    service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     try:
         token = await oauth.google.authorize_access_token(request)
@@ -58,7 +64,7 @@ async def google_callback(
 
 @auth_router.post(
     "/logout",
-    status_code=204,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(require_csrf_for_unsafe_methods)],
 )
 async def logout(
@@ -77,6 +83,7 @@ async def logout(
 
 @auth_router.get(
     "/csrf-token",
+    status_code=status.HTTP_200_OK,
     response_model=CSRFTokenResponse,
 )
 async def get_csrf(

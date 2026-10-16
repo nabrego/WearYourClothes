@@ -8,6 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from src.auth.config import auth_settings
 from src.auth.dependencies import get_current_user, require_csrf_for_unsafe_methods
 from src.auth.router import auth_router
+from src.clothing_items.router import clothing_items_router
 from src.config import settings
 from src.users.router import users_router
 
@@ -44,7 +45,16 @@ protected_API = APIRouter(
     ],
 )
 
-protected_API.include_router(users_router, prefix="/users")
+protected_API.include_router(
+    users_router,
+    prefix="/users",
+    tags=["users"],
+)
+protected_API.include_router(
+    clothing_items_router,
+    prefix="/clothing-items",
+    tags=["clothing-items"],
+)
 
 app.include_router(protected_API)
 app.include_router(auth_router, prefix="/auth")

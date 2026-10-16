@@ -8,12 +8,12 @@ from sqlalchemy.orm import selectinload
 from src.clothing_items.constants import TYPE_CATEGORY
 from src.clothing_items.exceptions import (
     ClothingItemConflict,
+    ClothingItemCreateError,
+    ClothingItemDeleteError,
     ClothingItemNotFound,
+    ClothingItemUpdateError,
     InvalidCategoryForClothingType,
     InvalidColorSelection,
-    UnableToCreateClothingItem,
-    UnableToDeleteClothingItem,
-    UnableToUpdateClothingItem,
 )
 from src.clothing_items.models import ClothingItem, ClothingItemColor, Color
 from src.clothing_items.schemas import ClothingItemCreate, ClothingItemUpdate
@@ -35,11 +35,25 @@ class ClothingItemService:
             )
         )
 
-        item = await self.session.scalar(statement)
-        if item is None:
+        clothing_item = await self.session.scalar(statement)
+        if clothing_item is None:
             raise ClothingItemNotFound()
 
-        return item
+        return clothing_item
+
+    async def get_items(self, *, user_id: UUID) -> list[ClothingItem]:
+        statement = (
+            select(ClothingItem)
+            .where(ClothingItem.user_id == user_id,)
+            .options(
+                selectinload(ClothingItem.colors).selectinload(ClothingItemColor.color)
+            )
+            .order_by(ClothingItem.created_at.desc())
+        )
+
+        clothing_items = await self.session.scalars(statement)
+
+        return list(clothing_items.all())
 
     async def create_item(
         self,
@@ -88,7 +102,7 @@ class ClothingItemService:
             raise ClothingItemConflict() from exc
         except SQLAlchemyError as exc:
             await self.session.rollback()
-            raise UnableToCreateClothingItem() from exc
+            raise ClothingItemCreateError() from exc
 
         return await self.get_item(item_id=item.id, user_id=user_id)
 
@@ -123,21 +137,16 @@ class ClothingItemService:
             raise ClothingItemConflict() from exc
         except SQLAlchemyError as exc:
             await self.session.rollback()
-            raise UnableToUpdateClothingItem() from exc
+            raise ClothingItemUpdateError() from exc
 
         return await self.get_item(item_id=item.id, user_id=user_id)
 
-    async def delete_item(
-        self,
-        *,
-        item_id: int,
-        user_id: UUID
-    ) -> None:
-        clothing_item = self.get_item(item_id=item_id, user_id=user_id)
+    async def delete_item(self, *, item_id: int, user_id: UUID) -> None:
+        clothing_item = await self.get_item(item_id=item_id, user_id=user_id)
 
         try:
             await self.session.delete(clothing_item)
             await self.session.commit()
         except SQLAlchemyError as exc:
             await self.session.rollback()
-            raise UnableToDeleteClothingItem() from exc
+            raise ClothingItemDeleteError() from exc
