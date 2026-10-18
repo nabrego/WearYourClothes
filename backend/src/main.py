@@ -8,8 +8,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from src.auth.config import auth_settings
 from src.auth.dependencies import get_current_user, require_csrf_for_unsafe_methods
 from src.auth.router import auth_router
+from src.calendar_entries.router import calendar_entries_router
 from src.clothing_items.router import clothing_items_router
 from src.config import settings
+from src.outfits.router import outfits_router
 from src.users.router import users_router
 
 app = FastAPI(title="WearYourClothes API")
@@ -54,6 +56,16 @@ protected_API.include_router(
     clothing_items_router,
     prefix="/clothing-items",
     tags=["clothing-items"],
+)
+protected_API.include_router(
+    outfits_router,
+    prefix="/outfits",
+    tags=["outfits"],
+)
+protected_API.include_router(
+    calendar_entries_router,
+    prefix="/calendar-entries",
+    tags=["calendar-entries"],
 )
 
 app.include_router(protected_API)

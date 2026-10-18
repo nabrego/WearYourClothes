@@ -25,4 +25,4 @@ class CalendarEntriesResponse(BaseModel):
 
     id: int
     outfit_id: int = Field(gt=0)
-    calendar_date = date
+    calendar_date: date

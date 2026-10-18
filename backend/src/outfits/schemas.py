@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.calendar_entries.schemas import CalendarEntriesResponse
 from src.clothing_items.schemas import ClothingItemResponse
@@ -6,7 +6,7 @@ from src.clothing_items.schemas import ClothingItemResponse
 
 class OutfitCreate(BaseModel):
     is_favorite: bool = False
-    clothing_item_ids: list[int]
+    clothing_item_ids: list[int] = Field(min_length=1, max_length=18)
 
 
 class OutfitUpdate(BaseModel):
