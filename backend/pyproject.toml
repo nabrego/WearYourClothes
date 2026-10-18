@@ -10,6 +10,7 @@ dependencies = [
     "authlib>=1.8.0",
     "fastapi[standard]>=0.141.1",
     "httpx>=0.28.1",
+    "langchain-openai>=1.7.2",
     "langgraph>=1.2.11",
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
