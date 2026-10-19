@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
+from src.trips.models import Trip
 
 if TYPE_CHECKING:
     from src.calendar_entries.models import CalendarEntry
@@ -42,6 +43,11 @@ class User(Base):
     )
 
     onboarding_completed: Mapped[bool] = mapped_column(default=False)
+
+    trips: Mapped[list["Trip"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
     clothing_items: Mapped[list["ClothingItem"]] = relationship(
         back_populates="user",

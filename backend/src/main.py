@@ -12,6 +12,7 @@ from src.calendar_entries.router import calendar_entries_router
 from src.clothing_items.router import clothing_items_router
 from src.config import settings
 from src.outfits.router import outfits_router
+from src.trips.router import trips_router
 from src.users.router import users_router
 
 app = FastAPI(title="WearYourClothes API")
@@ -66,6 +67,12 @@ protected_API.include_router(
     calendar_entries_router,
     prefix="/calendar-entries",
     tags=["calendar-entries"],
+)
+
+protected_API.include_router(
+    trips_router,
+    prefix="/trips",
+    tags=["trips"],
 )
 
 app.include_router(protected_API)

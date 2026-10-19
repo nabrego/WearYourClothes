@@ -12,6 +12,7 @@ from src.clothing_items import models as clothing_items_models  # noqa: F401
 from src.config import settings
 from src.database import Base
 from src.outfits import models as outfits_models  # noqa: F401
+from src.trips import models as trips_models  # noqa: F401
 from src.users import models as users_models  # noqa: F401
 
 # this is the Alembic Config object, which provides
