@@ -12,7 +12,13 @@ from src.ai.utils.schemas import (
 from src.ai.utils.snapshots import TripSnapshot, WardrobeItemSnapshot
 
 
-class PackingState(BaseModel):
+class PackingInput(BaseModel):
+    """Only the trip identifier is accepted from the caller."""
+
+    trip_id: int = Field(gt=0)
+
+
+class PackingState(PackingInput):
     """Serializable state for one run; clients and trusted identity live in runtime context.
 
     None means a stage has not produced its result yet. An empty wardrobe means
@@ -20,7 +26,6 @@ class PackingState(BaseModel):
     draft and validation updates replace previous attempts rather than append.
     """
 
-    trip_id: int = Field(gt=0)
     trip: TripSnapshot | None = None
     wardrobe: list[WardrobeItemSnapshot] | None = None
     weather: WeatherContext | None = None
@@ -32,6 +37,6 @@ class PackingState(BaseModel):
     status: Literal["running", "needs_input", "complete", "partial", "failed"] = (
         "running"
     )
-    questions: list[str] = Field(default_factory=list)
+    missing_inputs: list[str] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)

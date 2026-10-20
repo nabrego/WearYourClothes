@@ -1,0 +1,50 @@
+"""Explicit MVP packing rules. These are product heuristics, not measured capacities."""
+
+from dataclasses import dataclass
+
+from src.clothing_items.constants import ClothingType as T
+from src.clothing_items.constants import Formality as F
+from src.trips.constants import DressCode
+
+
+@dataclass(frozen=True)
+class PackingPolicy:
+    top_wears: int = 1
+    bottom_wears: int = 3
+    dress_wears: int = 1
+    layer_below_c: float = 15
+    heavy_layer_below_c: float = 5
+    rain_probability_percent: float = 40
+    rain_amount_mm: float = 1
+    wind_layer_kmh: float = 30
+    sun_protection_above_c: float = 25
+
+
+POLICY = PackingPolicy()
+EVERYDAY_TOPS = {
+    T.SHORT_SLEEVE_T_SHIRT,
+    T.LONG_SLEEVE_T_SHIRT,
+    T.BUTTON_UP_SHIRT,
+    T.POLO_SHIRT,
+    T.TANK_TOP,
+    T.BLOUSE,
+}
+EVERYDAY_DRESSES = {T.DRESS, T.SUNDRESS, T.SWEATER_DRESS}
+WALKING_SHOES = {T.SNEAKERS, T.HIKING_SHOES, T.BOOTS, T.LOAFERS, T.SANDALS}
+FORMALITY_BY_DRESS_CODE = {
+    DressCode.CASUAL: {F.CASUAL},
+    DressCode.SMART_CASUAL: {F.CASUAL, F.BUSINESS},
+    DressCode.BUSINESS_CASUAL: {F.BUSINESS},
+    DressCode.BUSINESS_FORMAL: {F.BUSINESS, F.FORMAL},
+    DressCode.COCKTAIL: {F.FORMAL},
+    DressCode.FORMAL: {F.FORMAL},
+    DressCode.BLACK_TIE: {F.FORMAL},
+    DressCode.WHITE_TIE: {F.FORMAL},
+}
+ESSENTIAL_NAMES = {
+    "underwear": "Underwear",
+    "socks": "Pairs of socks",
+    "sleepwear": "Sleepwear set",
+    "swimwear": "Swimwear",
+    "hiking_gear": "Day-hike essentials (water, snacks, navigation)",
+}

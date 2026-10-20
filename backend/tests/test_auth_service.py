@@ -77,7 +77,9 @@ class AuthServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.db.scalar(select(func.count()).select_from(LoginSession)), 2
         )
-        self.assertEqual(self.db.scalar(select(User)).username, "Alice")
+        user = self.db.scalar(select(User))
+        self.assertEqual(user.display_name, "Alice")
+        self.assertEqual(user.email, self.claims["email"])
 
     async def test_matching_email_does_not_link_different_google_account(self):
         await self.service.login_with_google(self.claims)

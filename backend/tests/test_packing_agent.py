@@ -1,0 +1,624 @@
+"""Offline workflow tests: real graph, injected database services/model and HTTP transport."""
+
+import json
+import unittest
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import httpx
+from langchain_core.runnables import RunnableLambda
+from langchain_openai import ChatOpenAI
+from openai import APIConnectionError
+
+from src.ai.agent import packing_agent, run_packing_agent
+from src.ai.policy import POLICY
+from src.ai.runtime import PackingContext
+from src.ai.utils.nodes.build_requirements_node import build_requirements_node
+from src.ai.utils.nodes.validate_draft_node import validate_draft_node
+from src.ai.utils.nodes.validate_inputs_node import validate_inputs_node
+from src.ai.utils.schemas import (
+    DailyWeather,
+    ItemPlacement,
+    PackedClothingItem,
+    PackingDraft,
+    UntrackedEssential,
+    WeatherContext,
+)
+from src.ai.utils.snapshots import TripSnapshot, WardrobeItemSnapshot
+from src.ai.utils.state import PackingState
+from src.ai.validation import check_packing_draft
+from src.ai.weather import get_weather
+from src.clothing_items.constants import ClothingStatus
+from src.trips.exceptions import TripNotFound
+
+NOW = datetime(2026, 11, 6, 12, tzinfo=UTC)
+
+
+def trip_record(**changes):
+    values = {
+        "id": 1,
+        "name": "Weekend",
+        "destination_name": "Seattle",
+        "latitude": "47.606200",
+        "longitude": "-122.332100",
+        "timezone": "America/Los_Angeles",
+        "arrival_date": date(2026, 11, 6),
+        "departure_date": date(2026, 11, 8),
+        "duration_days": 3,
+        "laundry_available": None,
+        "laundry_interval_days": None,
+        "notes": None,
+        "bags": [SimpleNamespace(id=2, bag_type="carry_on")],
+        "events": [],
+    }
+    return SimpleNamespace(**(values | changes))
+
+
+def item(id, category="top", clothing_type="short_sleeve_t_shirt", **changes):
+    return WardrobeItemSnapshot(
+        **(
+            {
+                "id": id,
+                "name": f"Item {id}",
+                "category": category,
+                "clothing_type": clothing_type,
+                "warmth_level": None,
+                "formality": "casual",
+                "colors": ["Black"],
+            }
+            | changes
+        )
+    )
+
+
+def wardrobe():
+    return [
+        item(1),
+        item(2),
+        item(3),
+        item(4, "bottom", "jeans"),
+        item(5, "footwear", "sneakers"),
+    ]
+
+
+def weather(trip):
+    return WeatherContext(
+        source="Open-Meteo",
+        retrieved_at=NOW,
+        timezone=trip.timezone,
+        daily=[
+            DailyWeather(
+                date=trip.arrival_date + timedelta(days=i),
+                source_kind="forecast",
+                temperature_min_c=18,
+                temperature_max_c=22,
+                precipitation_probability_percent=0,
+                precipitation_mm=0,
+                wind_speed_max_kmh=10,
+            )
+            for i in range(trip.duration_days)
+        ],
+    )
+
+
+def planning_state(trip=None, clothes=None):
+    trip = trip or TripSnapshot.model_validate(trip_record())
+    state = PackingState(
+        trip_id=1,
+        trip=trip,
+        wardrobe=wardrobe() if clothes is None else clothes,
+        weather=weather(trip),
+    )
+    return PackingState.model_validate(
+        state.model_dump() | build_requirements_node(state)
+    )
+
+
+def valid_draft():
+    return PackingDraft(
+        items=[
+            PackedClothingItem(
+                item_id=id,
+                placement=ItemPlacement(kind="bag", bag_id=2),
+                requirement_ids=[
+                    "everyday_outfits" if id != 5 else "everyday_footwear"
+                ],
+                explanation="For everyday wear",
+            )
+            for id in range(1, 6)
+        ],
+        essentials=[
+            UntrackedEssential(
+                name=category,
+                category=category,
+                quantity=quantity,
+                placement=ItemPlacement(kind="bag", bag_id=2),
+                requirement_ids=[category],
+                explanation="Untracked essential; confirm ownership",
+            )
+            for category, quantity in (("underwear", 3), ("socks", 3), ("sleepwear", 1))
+        ],
+        unmet_requirements=[],
+        assumptions=[],
+    )
+
+
+def weather_payload(start=date(2026, 11, 6), count=3):
+    return {
+        "daily": {
+            "time": [(start + timedelta(days=i)).isoformat() for i in range(count)],
+            "temperature_2m_min": [18] * count,
+            "temperature_2m_max": [22] * count,
+            "precipitation_probability_max": [0] * count,
+            "precipitation_sum": [0] * count,
+            "wind_speed_10m_max": [10] * count,
+        }
+    }
+
+
+class PackingRulesTests(unittest.TestCase):
+    def test_daily_tops_and_laundry(self):
+        state = planning_state()
+        self.assertEqual(state.requirements.requirements[0].quantity, 3)
+        self.assertEqual(POLICY.top_wears, 1)
+        trip = TripSnapshot.model_validate(
+            trip_record(laundry_available=True, laundry_interval_days=2)
+        )
+        reduced = planning_state(trip=trip)
+        by_id = {r.id: r for r in reduced.requirements.requirements}
+        self.assertEqual(by_id["everyday_outfits"].quantity, 2)
+        self.assertEqual(by_id["underwear"].quantity, 2)
+        self.assertEqual(by_id["socks"].quantity, 2)
+        self.assertEqual(by_id["sleepwear"].quantity, 1)
+
+    def test_unknown_or_unscheduled_laundry_does_not_reduce(self):
+        for available in (None, False, True):
+            state = planning_state(
+                trip=TripSnapshot.model_validate(
+                    trip_record(laundry_available=available)
+                )
+            )
+            self.assertEqual(state.requirements.requirements[0].quantity, 3)
+
+    def test_dresses_provide_equivalent_coverage(self):
+        clothes = [item(i, "dresses", "sundress") for i in range(1, 4)] + [
+            item(5, "footwear", "sneakers")
+        ]
+        state = planning_state(clothes=clothes)
+        draft = valid_draft()
+        draft.items = [selection for selection in draft.items if selection.item_id != 4]
+        self.assertTrue(check_packing_draft(state, draft).is_valid)
+
+    def test_tops_without_bottoms_do_not_count_as_outfits(self):
+        state = planning_state()
+        draft = valid_draft()
+        draft.items = [selection for selection in draft.items if selection.item_id != 4]
+        report = check_packing_draft(state, draft)
+        self.assertIn("missing_coverage", {issue.code for issue in report.issues})
+        self.assertFalse(report.is_valid)
+
+    def test_actual_shortage_is_warning_but_avoidable_shortage_is_error(self):
+        draft = valid_draft()
+        draft.items = [
+            selection for selection in draft.items if selection.item_id not in (2, 3)
+        ]
+        full = planning_state()
+        self.assertFalse(check_packing_draft(full, draft).is_valid)
+        limited = planning_state(clothes=[i for i in wardrobe() if i.id not in (2, 3)])
+        report = check_packing_draft(limited, draft)
+        self.assertTrue(report.is_valid)
+        self.assertIn("wardrobe_shortage", {issue.code for issue in report.issues})
+
+    def test_excess_essential_quantity_is_rejected(self):
+        draft = valid_draft()
+        draft.essentials[0].quantity = 100
+        report = check_packing_draft(planning_state(), draft)
+        self.assertIn(
+            "excess_essential_quantity", {issue.code for issue in report.issues}
+        )
+        self.assertFalse(report.is_valid)
+
+    def test_invalid_ids_duplicates_bags_and_false_coverage(self):
+        for change, code in (
+            (lambda d: setattr(d.items[0], "item_id", 999), "unknown_item"),
+            (lambda d: d.items.append(d.items[0]), "duplicate_item"),
+            (lambda d: setattr(d.items[0].placement, "bag_id", 999), "unknown_bag"),
+            (
+                lambda d: setattr(d.items[0], "requirement_ids", ["everyday_footwear"]),
+                "ineligible_item",
+            ),
+            (
+                lambda d: setattr(d.items[0], "requirement_ids", ["invented"]),
+                "unknown_requirement",
+            ),
+        ):
+            with self.subTest(code=code):
+                draft = valid_draft()
+                change(draft)
+                report = check_packing_draft(planning_state(), draft)
+                self.assertFalse(report.is_valid)
+                self.assertIn(code, {issue.code for issue in report.issues})
+
+    def test_untracked_items_cannot_impersonate_owned_clothes(self):
+        draft = valid_draft()
+        draft.essentials[0].requirement_ids = ["everyday_outfits"]
+        report = check_packing_draft(planning_state(), draft)
+        self.assertIn(
+            "invalid_essential_coverage", {issue.code for issue in report.issues}
+        )
+
+    def test_weather_and_events_build_verifiable_requirements(self):
+        event = SimpleNamespace(
+            id=7,
+            name="Wedding",
+            event_date=None,
+            activity_type="formal_event",
+            dress_code="black_tie",
+            setting="indoor",
+            notes=None,
+        )
+        state = planning_state(
+            trip=TripSnapshot.model_validate(trip_record(events=[event]))
+        )
+        state.weather.daily[0].temperature_min_c = 0
+        state.weather.daily[0].precipitation_probability_percent = 80
+        result = build_requirements_node(state)
+        requirements = {r.id: r for r in result["requirements"].requirements}
+        self.assertIn("cold_layer", requirements)
+        self.assertIn("rain_protection", requirements)
+        self.assertEqual(requirements["event_7_outfit"].eligible_item_ids, [])
+        self.assertTrue(result["warnings"])
+
+    def test_no_dialogue_for_missing_inputs(self):
+        state = planning_state(trip=TripSnapshot.model_validate(trip_record(bags=[])))
+        result = validate_inputs_node(state)
+        self.assertEqual(result["status"], "needs_input")
+        self.assertEqual(result["missing_inputs"], ["bags"])
+        self.assertNotIn("questions", result)
+
+    def test_invalid_timezone_is_missing_input(self):
+        state = planning_state(
+            trip=TripSnapshot.model_validate(trip_record(timezone="No/SuchTimezone"))
+        )
+        self.assertIn("timezone", validate_inputs_node(state)["missing_inputs"])
+
+    def test_missing_draft_is_blocking(self):
+        self.assertFalse(validate_draft_node(planning_state())["validation"].is_valid)
+
+
+class WeatherTests(unittest.IsolatedAsyncioTestCase):
+    async def test_forecast_normalizes_units_and_dates(self):
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            return httpx.Response(200, json=weather_payload())
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            result = await get_weather(
+                TripSnapshot.model_validate(trip_record()), NOW, client
+            )
+        self.assertEqual(len(result.daily), 3)
+        self.assertEqual(result.missing_dates, [])
+        self.assertEqual(requests[0].url.params["temperature_unit"], "celsius")
+        self.assertEqual(requests[0].url.params["timezone"], "America/Los_Angeles")
+
+    async def test_far_future_makes_no_http_request(self):
+        handler = unittest.mock.Mock(side_effect=AssertionError("Unexpected request"))
+        trip = TripSnapshot.model_validate(
+            trip_record(arrival_date=date(2027, 1, 1), departure_date=date(2027, 1, 3))
+        )
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            result = await get_weather(trip, NOW, client)
+        self.assertEqual(len(result.missing_dates), 3)
+        handler.assert_not_called()
+
+    async def test_partial_forecast_does_not_invent_missing_dates(self):
+        trip = TripSnapshot.model_validate(
+            trip_record(departure_date=date(2026, 11, 25), duration_days=20)
+        )
+
+        def handler(request):
+            self.assertEqual(request.url.params["end_date"], "2026-11-21")
+            return httpx.Response(200, json=weather_payload(count=16))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            result = await get_weather(trip, NOW, client)
+        self.assertEqual(len(result.daily), 16)
+        self.assertEqual(len(result.missing_dates), 4)
+
+    async def test_transient_error_retries_and_bad_payload_degrades(self):
+        for status, payload in (
+            (503, {}),
+            (200, {"daily": None}),
+            (200, {"daily": {"time": ["bad-date"]}}),
+        ):
+            calls = []
+
+            def handler(request, calls=calls, status=status, payload=payload):
+                calls.append(request)
+                return httpx.Response(status, json=payload)
+
+            with (
+                self.subTest(status=status, payload=payload),
+                patch("src.ai.weather.asyncio.sleep", new_callable=AsyncMock),
+            ):
+                async with httpx.AsyncClient(
+                    transport=httpx.MockTransport(handler)
+                ) as client:
+                    result = await get_weather(
+                        TripSnapshot.model_validate(trip_record()), NOW, client
+                    )
+                self.assertEqual(len(result.missing_dates), 3)
+                self.assertEqual(len(calls), 3 if status == 503 else 1)
+
+    async def test_missing_values_are_not_zero(self):
+        payload = weather_payload()
+        payload["daily"]["precipitation_probability_max"] = [None] * 3
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json=payload)
+            )
+        ) as client:
+            result = await get_weather(
+                TripSnapshot.model_validate(trip_record()), NOW, client
+            )
+        self.assertIsNone(result.daily[0].precipitation_probability_percent)
+        self.assertTrue(result.warnings)
+
+
+class GraphTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.user_id = uuid.uuid4()
+        self.get_trip = AsyncMock(return_value=trip_record())
+        self.get_items = AsyncMock(
+            return_value=[
+                SimpleNamespace(
+                    **(
+                        i.model_dump()
+                        | {
+                            "status": ClothingStatus.ACTIVE,
+                            "colors": [
+                                SimpleNamespace(color=SimpleNamespace(name="Black"))
+                            ],
+                        }
+                    )
+                )
+                for i in wardrobe()
+            ]
+        )
+        self.patches = [
+            patch(
+                "src.ai.utils.nodes.load_context_node.TripsService.get_trip",
+                self.get_trip,
+            ),
+            patch(
+                "src.ai.utils.nodes.load_context_node.ClothingItemService.get_items",
+                self.get_items,
+            ),
+        ]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.model_calls = []
+        self.http_calls = []
+
+        def handler(request):
+            self.http_calls.append(request)
+            return httpx.Response(200, json=weather_payload())
+
+        self.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        self.context = PackingContext(
+            user_id=self.user_id,
+            session=SimpleNamespace(),
+            weather_client=self.client,
+            now=lambda: NOW,
+        )
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+
+    def set_model(self, outputs):
+        async def invoke(messages):
+            self.model_calls.append(messages)
+            output = outputs[min(len(self.model_calls) - 1, len(outputs) - 1)]
+            if isinstance(output, Exception):
+                raise output
+            return output
+
+        self.context.draft_model = RunnableLambda(invoke)
+
+    async def run_graph(self):
+        return await run_packing_agent(1, context=self.context)
+
+    async def test_success_authorizes_and_serializes(self):
+        self.set_model([valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "complete")
+        self.assertEqual(state.result.capacity_assessment, "unknown")
+        self.assertEqual(len(self.model_calls), 1)
+        self.get_trip.assert_awaited_once_with(trip_id=1, user_id=self.user_id)
+        self.get_items.assert_awaited_once_with(user_id=self.user_id)
+        self.assertEqual(
+            PackingState.model_validate_json(state.model_dump_json()), state
+        )
+
+    async def test_missing_bags_stops_before_weather_and_model(self):
+        self.get_trip.return_value = trip_record(bags=[])
+        self.set_model([valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "needs_input")
+        self.assertEqual(state.missing_inputs, ["bags"])
+        self.assertEqual(self.http_calls, [])
+        self.assertEqual(self.model_calls, [])
+        self.assertIsNone(state.result)
+
+    async def test_invalid_stored_data_returns_missing_inputs(self):
+        self.get_trip.return_value = trip_record(latitude=None)
+        self.set_model([valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "needs_input")
+        self.assertIn("latitude", state.missing_inputs)
+        self.assertEqual(self.model_calls, [])
+        self.get_items.assert_not_awaited()
+
+    async def test_ownership_failure_does_not_load_wardrobe(self):
+        self.get_trip.side_effect = TripNotFound()
+        self.set_model([valid_draft()])
+        with self.assertRaises(TripNotFound):
+            await self.run_graph()
+        self.get_items.assert_not_awaited()
+        self.assertEqual(self.model_calls, [])
+
+    async def test_caller_cannot_inject_wardrobe_or_result(self):
+        self.set_model([valid_draft()])
+        output = await packing_agent.ainvoke(
+            {
+                "trip_id": 1,
+                "status": "complete",
+                "wardrobe": [],
+                "repair_attempts": 999,
+            },
+            context=self.context,
+        )
+        self.assertEqual(output["repair_attempts"], 0)
+        self.assertEqual(len(output["wardrobe"]), 5)
+
+    async def test_inactive_clothes_are_filtered_and_shortage_is_partial(self):
+        self.get_items.return_value[1].status = ClothingStatus.RETIRED
+        self.get_items.return_value[2].status = ClothingStatus.DONATED
+        draft = valid_draft()
+        draft.items = [i for i in draft.items if i.item_id not in (2, 3)]
+        self.set_model([draft])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "partial")
+        self.assertEqual(len(self.model_calls), 1)
+        self.assertEqual(
+            state.result.unmet_requirements[0].requirement_id, "everyday_outfits"
+        )
+        self.assertEqual(len(state.wardrobe), 3)
+
+    async def test_repair_receives_findings_and_replaces_draft(self):
+        invalid = valid_draft()
+        invalid.items[0].item_id = 999
+        self.set_model([invalid, valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "complete")
+        self.assertEqual(state.repair_attempts, 1)
+        self.assertEqual(len(state.draft.items), 5)
+        repair_payload = json.loads(self.model_calls[1][-1].content)
+        self.assertIn(
+            "unknown_item",
+            {issue["code"] for issue in repair_payload["validation"]["issues"]},
+        )
+
+    async def test_exhausted_repairs_end_without_public_result(self):
+        invalid = valid_draft()
+        invalid.items[0].item_id = 999
+        self.set_model([invalid])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "failed")
+        self.assertEqual(state.repair_attempts, 2)
+        self.assertEqual(len(self.model_calls), 3)
+        self.assertIsNone(state.result)
+
+    async def test_malformed_output_can_be_repaired(self):
+        self.set_model([{"items": "bad"}, valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "complete")
+        self.assertEqual(state.repair_attempts, 1)
+
+    async def test_parser_value_error_enters_repair_loop(self):
+        self.set_model(
+            [ValueError("Response contains no parsed output"), valid_draft()]
+        )
+        state = await self.run_graph()
+        self.assertEqual(state.status, "complete")
+        self.assertEqual(state.repair_attempts, 1)
+
+    async def test_api_failure_skips_repair_loop(self):
+        self.set_model(
+            [APIConnectionError(request=httpx.Request("POST", "https://example.test"))]
+        )
+        state = await self.run_graph()
+        self.assertEqual(state.status, "failed")
+        self.assertEqual(len(self.model_calls), 1)
+        self.assertIsNone(state.result)
+
+    async def test_missing_weather_is_partial(self):
+        self.get_trip.return_value = trip_record(
+            arrival_date=date(2027, 1, 1), departure_date=date(2027, 1, 3)
+        )
+        self.set_model([valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "partial")
+        self.assertEqual(len(state.result.weather_missing_dates), 3)
+        self.assertEqual(self.http_calls, [])
+
+
+class StructuredOutputTests(unittest.IsolatedAsyncioTestCase):
+    async def test_real_adapter_builds_responses_request_and_parses_draft(self):
+        requests = []
+
+        def respond(request):
+            requests.append(json.loads(request.content))
+            return httpx.Response(
+                200,
+                json={
+                    "id": "resp_test",
+                    "object": "response",
+                    "created_at": 1,
+                    "model": "gpt-6-luna",
+                    "status": "completed",
+                    "output": [
+                        {
+                            "type": "message",
+                            "id": "msg_test",
+                            "role": "assistant",
+                            "status": "completed",
+                            "content": [
+                                {
+                                    "type": "output_text",
+                                    "text": valid_draft().model_dump_json(),
+                                    "annotations": [],
+                                }
+                            ],
+                        }
+                    ],
+                    "parallel_tool_calls": True,
+                    "tool_choice": "auto",
+                    "tools": [],
+                    "usage": {
+                        "input_tokens": 100,
+                        "output_tokens": 200,
+                        "total_tokens": 300,
+                        "input_tokens_details": {"cached_tokens": 0},
+                        "output_tokens_details": {"reasoning_tokens": 0},
+                    },
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            model = ChatOpenAI(
+                model="gpt-6-luna",
+                api_key="test-placeholder",
+                http_async_client=client,
+                use_responses_api=True,
+                reasoning={"effort": "low"},
+                max_completion_tokens=4096,
+            ).with_structured_output(PackingDraft, method="json_schema")
+            result = await model.ainvoke("Produce the fixture packing draft")
+        self.assertIsInstance(result, PackingDraft)
+        self.assertEqual(result, valid_draft())
+        payload = requests[0]
+        self.assertEqual(payload["max_output_tokens"], 4096)
+        self.assertEqual(payload["reasoning"]["effort"], "low")
+        self.assertEqual(payload["text"]["format"]["type"], "json_schema")
+        self.assertIn(
+            "category",
+            payload["text"]["format"]["schema"]["$defs"]["UntrackedEssential"][
+                "required"
+            ],
+        )

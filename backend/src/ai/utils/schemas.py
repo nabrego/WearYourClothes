@@ -7,10 +7,12 @@ remain the responsibility of validate_draft, not schema validation.
 from datetime import date
 from typing import Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class DailyWeather(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     date: date
     source_kind: Literal["forecast", "seasonal_estimate"]
     temperature_min_c: float | None = None
@@ -54,7 +56,8 @@ class PackingRequirement(BaseModel):
     """A need such as everyday_tops or wedding_formal_outfit.
 
     Use descriptive categories to support essentials absent from the wardrobe
-    enums, such as underwear. Quantities count physical units, not wear occasions.
+    enums, such as underwear. Quantity counts units for items, clothing days for
+    everyday_outfits, and complete ensembles for event_outfit.
     """
 
     id: str = Field(min_length=1)
@@ -62,6 +65,10 @@ class PackingRequirement(BaseModel):
     category: str
     quantity: int = Field(gt=0)
     event_ids: list[int] = Field(default_factory=list)
+    # Computed by Python, never by the model, for deterministic coverage checks.
+    eligible_item_ids: list[int] = Field(default_factory=list)
+    coverage: Literal["items", "everyday_outfits", "event_outfit"] = "items"
+    allow_untracked: bool = False
 
 
 class PackingRequirements(BaseModel):
@@ -96,6 +103,9 @@ class UntrackedEssential(BaseModel):
     """Recommended essentials whose ownership has not been established."""
 
     name: str
+    category: str = Field(
+        min_length=1, description="Exact category of the essential requirement"
+    )
     quantity: int = Field(gt=0)
     placement: ItemPlacement
     requirement_ids: list[str] = Field(default_factory=list)

@@ -11,6 +11,9 @@ def route_after_validation(
     if state.validation is None:
         raise ValueError("Validation must run before routing.")
 
+    if state.status == "failed":
+        return "handle_unresolved"
+
     if state.validation.is_valid:
         return "finalize_draft"
 
