@@ -8,6 +8,6 @@ from src.outfits.service import OutfitsService
 
 
 async def get_outfits_service(
-    session: Annotated[AsyncSession, Depends(get_db)]
+    session: Annotated[AsyncSession, Depends(get_db)],
 ) -> OutfitsService:
     return OutfitsService(session)

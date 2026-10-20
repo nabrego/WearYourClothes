@@ -44,7 +44,9 @@ class ClothingItemService:
     async def get_items(self, *, user_id: UUID) -> list[ClothingItem]:
         statement = (
             select(ClothingItem)
-            .where(ClothingItem.user_id == user_id,)
+            .where(
+                ClothingItem.user_id == user_id,
+            )
             .options(
                 selectinload(ClothingItem.colors).selectinload(ClothingItemColor.color)
             )

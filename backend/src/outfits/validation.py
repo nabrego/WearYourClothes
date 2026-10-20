@@ -57,8 +57,7 @@ def validate_outfit_composition(
 
     has_dress = counts[ClothingCategory.DRESSES] >= 1
     has_top_and_bottom = (
-        counts[ClothingCategory.TOP] >= 1
-        and counts[ClothingCategory.BOTTOM] >= 1
+        counts[ClothingCategory.TOP] >= 1 and counts[ClothingCategory.BOTTOM] >= 1
     )
 
     if not (has_dress or has_top_and_bottom):

@@ -142,7 +142,9 @@ class CalendarEntryServiceTests(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertIsNotNone(
-            self.db.scalar(select(CalendarEntry).where(CalendarEntry.id == other_entry.id))
+            self.db.scalar(
+                select(CalendarEntry).where(CalendarEntry.id == other_entry.id)
+            )
         )
 
 

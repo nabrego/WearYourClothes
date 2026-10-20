@@ -18,8 +18,9 @@ from src.outfits.service import OutfitsService
 
 outfits_router = APIRouter()
 
+
 @outfits_router.get(
-    '/',
+    "/",
     status_code=status.HTTP_200_OK,
     response_model=OutfitResponse,
 )
@@ -27,12 +28,11 @@ async def get_outfits(
     current_user: CurrentUser,
     service: Annotated[OutfitsService, Depends(get_outfits_service)],
 ) -> list[Outfit]:
-    return await service.get_outfits(
-        user_id=current_user.id
-    )
+    return await service.get_outfits(user_id=current_user.id)
+
 
 @outfits_router.post(
-    '/',
+    "/",
     status_code=status.HTTP_201_CREATED,
     response_model=OutfitResponse,
 )
@@ -43,14 +43,14 @@ async def create_outfit(
 ) -> Outfit:
     try:
         return await service.create_outfit(
-            outfit_data=outfit_data,
-            user_id=current_user.id
+            outfit_data=outfit_data, user_id=current_user.id
         )
     except OutfitCreateError as exc:
         raise UnableToCreateOutfit() from exc
 
+
 @outfits_router.get(
-    '/{outfit_id}',
+    "/{outfit_id}",
     status_code=status.HTTP_200_OK,
     response_model=list[OutfitResponse],
 )
@@ -64,8 +64,9 @@ async def get_specific_outfit(
         user_id=current_user.id,
     )
 
+
 @outfits_router.patch(
-    '/{outfit_id}',
+    "/{outfit_id}",
     status_code=status.HTTP_200_OK,
     response_model=OutfitResponse,
 )
@@ -84,8 +85,9 @@ async def update_outfit(
     except OutfitUpdateError as exc:
         raise UnableToUpdateOutfit() from exc
 
+
 @outfits_router.delete(
-    '/{outfit_id}',
+    "/{outfit_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_outfit(

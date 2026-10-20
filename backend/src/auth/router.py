@@ -19,10 +19,7 @@ from src.config import settings
 auth_router = APIRouter()
 
 
-@auth_router.get(
-    "/google/login",
-    status_code=status.HTTP_200_OK
-)
+@auth_router.get("/google/login", status_code=status.HTTP_200_OK)
 async def google_login(request: Request):
     return await oauth.google.authorize_redirect(
         request,

@@ -49,7 +49,7 @@ class OutfitClothingItemLimitExceeded(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Outfit clothing item limit exceeded."
+            detail="Outfit clothing item limit exceeded.",
         )
 
 
@@ -57,7 +57,7 @@ class InvalidOutfitSelection(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="One or more selected clothing items in the outfit is invalid."
+            detail="One or more selected clothing items in the outfit is invalid.",
         )
 
 

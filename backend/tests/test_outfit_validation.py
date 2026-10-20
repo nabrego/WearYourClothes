@@ -55,8 +55,7 @@ class OutfitValidationTests(unittest.TestCase):
             + [ClothingCategory.BOTTOM, ClothingCategory.FOOTWEAR],
             "outerwear": [ClothingCategory.OUTERWEAR] * 4
             + [ClothingCategory.DRESSES, ClothingCategory.FOOTWEAR],
-            "dresses": [ClothingCategory.DRESSES] * 3
-            + [ClothingCategory.FOOTWEAR],
+            "dresses": [ClothingCategory.DRESSES] * 3 + [ClothingCategory.FOOTWEAR],
             "footwear": [
                 ClothingCategory.DRESSES,
                 ClothingCategory.FOOTWEAR,
@@ -67,9 +66,7 @@ class OutfitValidationTests(unittest.TestCase):
         }
 
         for name, categories in cases.items():
-            with self.subTest(name=name), self.assertRaises(
-                InvalidOutfitComposition
-            ):
+            with self.subTest(name=name), self.assertRaises(InvalidOutfitComposition):
                 validate_outfit_composition([item(category) for category in categories])
 
     def test_footwear_is_required(self):

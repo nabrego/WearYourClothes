@@ -75,7 +75,9 @@ class OutfitsService:
         outfit_data: OutfitCreate,
         user_id: UUID,
     ) -> Outfit:
-        if len(outfit_data.clothing_item_ids) != len(set(outfit_data.clothing_item_ids)):
+        if len(outfit_data.clothing_item_ids) != len(
+            set(outfit_data.clothing_item_ids)
+        ):
             raise InvalidOutfitSelection()
 
         try:

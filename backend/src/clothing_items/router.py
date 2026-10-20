@@ -22,6 +22,7 @@ from src.clothing_items.service import ClothingItemService
 
 clothing_items_router = APIRouter()
 
+
 @clothing_items_router.get(
     "/",
     status_code=status.HTTP_200_OK,
@@ -46,8 +47,7 @@ async def create_clothing_item(
 ) -> ClothingItem:
     try:
         return await service.create_item(
-            data=clothing_item_data,
-            user_id=current_user.id
+            data=clothing_item_data, user_id=current_user.id
         )
     except ClothingItemCreateError as exc:
         raise UnableToCreateClothingItem() from exc
@@ -63,10 +63,7 @@ async def get_specific_clothing_item(
     item_id: int,
     service: Annotated[ClothingItemService, Depends(get_clothing_items_service)],
 ) -> ClothingItem:
-    return await service.get_item(
-        user_id=current_user.id,
-        item_id=item_id
-    )
+    return await service.get_item(user_id=current_user.id, item_id=item_id)
 
 
 @clothing_items_router.patch(
@@ -82,9 +79,7 @@ async def update_clothing_item(
 ) -> ClothingItem:
     try:
         return await service.update_item(
-            item_id=item_id,
-            user_id=current_user.id,
-            data=clothing_item_data
+            item_id=item_id, user_id=current_user.id, data=clothing_item_data
         )
     except ClothingItemUpdateError as exc:
         raise UnableToUpdateClothingItem() from exc
@@ -100,9 +95,6 @@ async def delete_clothing_item(
     service: Annotated[ClothingItemService, Depends(get_clothing_items_service)],
 ) -> None:
     try:
-        await service.delete_item(
-            item_id=item_id,
-            user_id=current_user.id
-        )
+        await service.delete_item(item_id=item_id, user_id=current_user.id)
     except ClothingItemDeleteError as exc:
         raise UnableToDeleteClothingItem() from exc
