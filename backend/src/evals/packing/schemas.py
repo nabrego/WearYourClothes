@@ -22,8 +22,8 @@ class PackingReference(BaseModel):
     expected_unmet_requirement_ids: list[str] = Field(default_factory=list)
     expected_weather_missing_dates: list[date] = Field(default_factory=list)
 
-    everday_clothing_days: int | None = None
-    essential_quantities: int | None = None
+    everyday_clothing_days: int | None = Field(default=None, ge=1)
+    essential_quantities: dict[str, int] = Field(default_factory=dict)
 
 
 class PackingEvalCase(BaseModel):

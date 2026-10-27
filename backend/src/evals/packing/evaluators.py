@@ -3,7 +3,7 @@ def correct_status(
     reference_outputs: dict,
 ) -> dict:
     actual = outputs.get("status")
-    expected = reference_outputs.get("status")
+    expected = reference_outputs.get("expected_status")
 
     return {
         "key": "correct_status",
@@ -52,6 +52,15 @@ def correct_shortages(
     outputs: dict,
     reference_outputs: dict,
 ) -> dict:
+    result = outputs.get("result")
+
+    if result is None:
+        return {
+            "key": "correct_shortages",
+            "score": False,
+            "comment": "A recommendation is required but none was returned."
+        }
+
     actual = {requirement["requirement_id"] for requirement in outputs["result"]["unmet_requirements"]}
     expected = {requirement for requirement in reference_outputs["expected_unmet_requirement_ids"]}
 
