@@ -1,0 +1,12 @@
+{
+  "expected_status": "complete",
+  "expected_missing_inputs": [],
+  "expected_unmet_requirement_ids": [],
+  "expected_weather_missing_dates": [],
+  "everyday_clothing_days": 3,
+  "essential_quantities": {
+    "underwear": 3,
+    "socks": 3,
+    "sleepwear": 1
+  }
+}

@@ -8,6 +8,11 @@ class AgentSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env.local", extra="ignore")
 
     openai_api_key: SecretStr
+    langsmith_tracing: str
+    langsmith_endpoint: str
+    langsmith_api_key: SecretStr
+    langsmith_agent_id:str
+    langsmith_agent_environment:str
 
 
 @lru_cache
