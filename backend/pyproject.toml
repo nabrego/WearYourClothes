@@ -8,6 +8,7 @@ dependencies = [
     "alembic>=1.19.1",
     "asyncpg>=0.31.0",
     "authlib>=1.8.0",
+    "boto3>=1.43.120",
     "fastapi[standard]>=0.141.1",
     "httpx>=0.28.1",
     "langchain-openai>=1.7.2",
@@ -22,5 +23,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "mypy-boto3-s3>=1.43.106",
     "ruff>=0.16.7",
 ]
