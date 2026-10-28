@@ -1,0 +1,121 @@
+{
+  "case_id": 9,
+  "description": "Synthetic fixture. Three everyday dresses and sneakers provide three complete clothing days without separate tops or bottoms.",
+  "inputs": {
+    "trip": {
+      "id": 9,
+      "name": "Dress Only Wardrobe",
+      "destination_name": "San Diego, California, USA",
+      "latitude": "32.715736",
+      "longitude": "-117.161087",
+      "timezone": "America/Los_Angeles",
+      "arrival_date": "2026-11-02",
+      "departure_date": "2026-11-04",
+      "duration_days": 3,
+      "laundry_available": false,
+      "laundry_interval_days": null,
+      "notes": null,
+      "bags": [
+        {
+          "id": 1,
+          "bag_type": "carry_on"
+        }
+      ],
+      "events": []
+    },
+    "wardrobe": [
+      {
+        "id": 105,
+        "name": "White walking sneakers",
+        "category": "footwear",
+        "clothing_type": "sneakers",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "white"
+        ]
+      },
+      {
+        "id": 201,
+        "name": "Dress",
+        "category": "dresses",
+        "clothing_type": "dress",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "black"
+        ]
+      },
+      {
+        "id": 202,
+        "name": "Sundress",
+        "category": "dresses",
+        "clothing_type": "sundress",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "black"
+        ]
+      },
+      {
+        "id": 203,
+        "name": "Sweater Dress",
+        "category": "dresses",
+        "clothing_type": "sweater_dress",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "black"
+        ]
+      }
+    ],
+    "weather": {
+      "source": "synthetic_eval_fixture",
+      "retrieved_at": "2026-11-01T12:00:00Z",
+      "timezone": "America/Los_Angeles",
+      "daily": [
+        {
+          "date": "2026-11-02",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-11-03",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-11-04",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        }
+      ],
+      "missing_dates": [],
+      "warnings": []
+    }
+  },
+  "reference_output": {
+    "expected_status": "complete",
+    "expected_missing_inputs": [],
+    "expected_unmet_requirement_ids": [],
+    "expected_weather_missing_dates": [],
+    "everyday_clothing_days": 3,
+    "essential_quantities": {
+      "underwear": 3,
+      "socks": 3,
+      "sleepwear": 1
+    }
+  }
+}

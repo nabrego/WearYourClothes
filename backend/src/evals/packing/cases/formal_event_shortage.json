@@ -1,0 +1,145 @@
+{
+  "case_id": 21,
+  "description": "Synthetic fixture. A formal event with only casual clothes cannot be covered. Report both event_1_outfit and event_1_footwear; everyday requirements remain achievable.",
+  "inputs": {
+    "trip": {
+      "id": 21,
+      "name": "Formal Event Shortage",
+      "destination_name": "San Diego, California, USA",
+      "latitude": "32.715736",
+      "longitude": "-117.161087",
+      "timezone": "America/Los_Angeles",
+      "arrival_date": "2026-11-02",
+      "departure_date": "2026-11-04",
+      "duration_days": 3,
+      "laundry_available": false,
+      "laundry_interval_days": null,
+      "notes": null,
+      "bags": [
+        {
+          "id": 1,
+          "bag_type": "carry_on"
+        }
+      ],
+      "events": [
+        {
+          "id": 1,
+          "name": "Formal Event",
+          "activity_type": "formal_event",
+          "dress_code": "formal",
+          "event_date": "2026-11-03",
+          "setting": "mixed",
+          "notes": null
+        }
+      ]
+    },
+    "wardrobe": [
+      {
+        "id": 101,
+        "name": "White everyday T-shirt",
+        "category": "top",
+        "clothing_type": "short_sleeve_t_shirt",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "white"
+        ]
+      },
+      {
+        "id": 102,
+        "name": "Navy everyday T-shirt",
+        "category": "top",
+        "clothing_type": "short_sleeve_t_shirt",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "navy"
+        ]
+      },
+      {
+        "id": 103,
+        "name": "Gray everyday T-shirt",
+        "category": "top",
+        "clothing_type": "short_sleeve_t_shirt",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "gray"
+        ]
+      },
+      {
+        "id": 104,
+        "name": "Blue jeans",
+        "category": "bottom",
+        "clothing_type": "jeans",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "blue"
+        ]
+      },
+      {
+        "id": 105,
+        "name": "White walking sneakers",
+        "category": "footwear",
+        "clothing_type": "sneakers",
+        "warmth_level": "light",
+        "formality": "casual",
+        "colors": [
+          "white"
+        ]
+      }
+    ],
+    "weather": {
+      "source": "synthetic_eval_fixture",
+      "retrieved_at": "2026-11-01T12:00:00Z",
+      "timezone": "America/Los_Angeles",
+      "daily": [
+        {
+          "date": "2026-11-02",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-11-03",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-11-04",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        }
+      ],
+      "missing_dates": [],
+      "warnings": []
+    }
+  },
+  "reference_output": {
+    "expected_status": "partial",
+    "expected_missing_inputs": [],
+    "expected_unmet_requirement_ids": [
+      "event_1_outfit",
+      "event_1_footwear"
+    ],
+    "expected_weather_missing_dates": [],
+    "everyday_clothing_days": 3,
+    "essential_quantities": {
+      "underwear": 3,
+      "socks": 3,
+      "sleepwear": 1
+    }
+  }
+}

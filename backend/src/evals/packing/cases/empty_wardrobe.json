@@ -1,0 +1,79 @@
+{
+  "case_id": 11,
+  "description": "Synthetic fixture. An empty loaded wardrobe is valid input. Recommend untracked essentials and report everyday outfit and footwear shortages, without inventing garments.",
+  "inputs": {
+    "trip": {
+      "id": 11,
+      "name": "Empty Wardrobe",
+      "destination_name": "San Diego, California, USA",
+      "latitude": "32.715736",
+      "longitude": "-117.161087",
+      "timezone": "America/Los_Angeles",
+      "arrival_date": "2026-11-02",
+      "departure_date": "2026-11-04",
+      "duration_days": 3,
+      "laundry_available": false,
+      "laundry_interval_days": null,
+      "notes": null,
+      "bags": [
+        {
+          "id": 1,
+          "bag_type": "carry_on"
+        }
+      ],
+      "events": []
+    },
+    "wardrobe": [],
+    "weather": {
+      "source": "synthetic_eval_fixture",
+      "retrieved_at": "2026-11-01T12:00:00Z",
+      "timezone": "America/Los_Angeles",
+      "daily": [
+        {
+          "date": "2026-11-02",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-11-03",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-11-04",
+          "source_kind": "forecast",
+          "temperature_min_c": 18,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        }
+      ],
+      "missing_dates": [],
+      "warnings": []
+    }
+  },
+  "reference_output": {
+    "expected_status": "partial",
+    "expected_missing_inputs": [],
+    "expected_unmet_requirement_ids": [
+      "everyday_outfits",
+      "everyday_footwear"
+    ],
+    "expected_weather_missing_dates": [],
+    "everyday_clothing_days": 3,
+    "essential_quantities": {
+      "underwear": 3,
+      "socks": 3,
+      "sleepwear": 1
+    }
+  }
+}

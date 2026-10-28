@@ -37,8 +37,6 @@ def load_cases() -> list[PackingEvalCase]:
     return cases
 
 def upload_dataset(client: Client, cases: list[PackingEvalCase], dataset_name: str) -> str:
-    cases = load_cases()
-
     if not cases:
         raise ValueError("Cannot publish an empty evaluation dataset.")
 
@@ -70,7 +68,23 @@ def upload_dataset(client: Client, cases: list[PackingEvalCase], dataset_name: s
     client.update_dataset_tag(
         dataset_id=dataset.id,
         as_of=version.as_of,
-        tag="v1",
+        tag="v2",
     )
 
     return dataset_name
+
+
+def main() -> None:
+    from src.evals.config import eval_settings
+
+    cases = load_cases()
+    client = Client(
+        api_key=eval_settings.langsmith_api_key.get_secret_value(),
+        api_url=eval_settings.langsmith_endpoint,
+    )
+    dataset_name = upload_dataset(client, cases, "packing-baseline-v2")
+    print(f"Uploaded {len(cases)} cases to {dataset_name} and tagged the version v2.")
+
+
+if __name__ == "__main__":
+    main()
