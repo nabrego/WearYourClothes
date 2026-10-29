@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -33,8 +34,10 @@ class ClothingItemColorResponse(BaseModel):
 
 
 class ClothingItemCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(max_length=100)
-    image_key: str = Field(max_length=512)
+    image_id: UUID
     category: ClothingCategory
     clothing_type: ClothingType
     purchase_price: Decimal = Field(ge=0, max_digits=7, decimal_places=2)
@@ -46,8 +49,10 @@ class ClothingItemCreate(BaseModel):
 
 
 class ClothingItemUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, max_length=100)
-    image_key: str | None = Field(default=None, max_length=512)
+    image_id: UUID | None = None
     category: ClothingCategory | None = None
     clothing_type: ClothingType | None = None
     purchase_price: Decimal | None = Field(
@@ -58,7 +63,7 @@ class ClothingItemUpdate(BaseModel):
     formality: Formality | None = None
     status: ClothingStatus | None = None
 
-    @field_validator("name", "image_key", "category", "clothing_type", "status")
+    @field_validator("name", "image_id", "category", "clothing_type", "status")
     @classmethod
     def required_fields_cannot_be_null(cls, value: object) -> object:
         if value is None:
@@ -71,7 +76,7 @@ class ClothingItemResponse(BaseModel):
 
     id: int
     name: str = Field(max_length=100)
-    image_key: str = Field(max_length=512)
+    image_id: UUID
     category: ClothingCategory
     clothing_type: ClothingType
     purchase_price: Decimal | None = Field(

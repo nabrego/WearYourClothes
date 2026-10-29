@@ -11,6 +11,7 @@ dependencies = [
     "boto3>=1.43.120",
     "fastapi[standard]>=0.141.1",
     "httpx>=0.28.1",
+    "itsdangerous>=2.2.0",
     "langchain-openai>=1.7.2",
     "langgraph>=1.2.11",
     "langsmith>=0.14.11",

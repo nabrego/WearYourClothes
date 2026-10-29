@@ -1,0 +1,225 @@
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
+
+from botocore.exceptions import BotoCoreError, ClientError
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
+
+from src.clothing_items.models import ClothingItem
+from src.images.constants import (
+    DOWNLOAD_URL_TTL_SECONDS,
+    UPLOAD_URL_TTL_SECONDS,
+    ClassificationStatus,
+    ImageStatus,
+)
+from src.images.exceptions import (
+    ImageConflict,
+    ImageCreateError,
+    ImageDeleteError,
+    ImageNotFound,
+    ImageNotReady,
+    ImageStorageUnavailable,
+    ImageUpdateError,
+    ImageUploadExpired,
+    InvalidImageUpload,
+)
+from src.images.models import Image
+from src.images.schemas import (
+    ImageCreate,
+    ImageResponse,
+    ImageUpdate,
+    ImageUploadResponse,
+    ImageURLResponse,
+)
+from src.storage.service import R2StorageService
+
+
+class ImageService:
+    def __init__(self, session: AsyncSession, storage: R2StorageService):
+        self.session = session
+        self.storage = storage
+
+    async def get_image(self, *, image_id: UUID, user_id: UUID) -> Image:
+        image = await self.session.scalar(
+            select(Image).where(Image.id == image_id, Image.user_id == user_id)
+        )
+        if image is None:
+            raise ImageNotFound()
+        return image
+
+    async def get_images(self, *, user_id: UUID) -> list[Image]:
+        images = await self.session.scalars(
+            select(Image)
+            .where(Image.user_id == user_id)
+            .order_by(Image.created_at.desc(), Image.id.desc())
+        )
+        return list(images.all())
+
+    async def _get_image_for_update(self, *, image_id: UUID, user_id: UUID) -> Image:
+        image = await self.session.scalar(
+            select(Image)
+            .where(Image.id == image_id, Image.user_id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if image is None:
+            raise ImageNotFound()
+        return image
+
+    async def create_image(
+        self, *, data: ImageCreate, user_id: UUID
+    ) -> ImageUploadResponse:
+        image_id = uuid4()
+        expires_at = datetime.now(UTC) + timedelta(seconds=UPLOAD_URL_TTL_SECONDS)
+        staging_key = self.storage.generate_staging_key(
+            user_id=user_id, image_id=image_id
+        )
+        try:
+            upload_url = await run_in_threadpool(
+                self.storage.generate_upload_url,
+                key=staging_key,
+                content_type=data.content_type.value,
+                expires_in=UPLOAD_URL_TTL_SECONDS,
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise ImageStorageUnavailable() from exc
+
+        image = Image(
+            id=image_id,
+            user_id=user_id,
+            original_filename=data.original_filename,
+            staging_key=staging_key,
+            content_type=data.content_type.value,
+            size_bytes=data.size_bytes,
+            status=ImageStatus.PENDING,
+            classification_status=ClassificationStatus.PENDING,
+            expires_at=expires_at,
+        )
+        try:
+            self.session.add(image)
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise ImageConflict() from exc
+        except SQLAlchemyError as exc:
+            await self.session.rollback()
+            raise ImageCreateError() from exc
+
+        image = await self.get_image(image_id=image.id, user_id=user_id)
+        return ImageUploadResponse(
+            image=ImageResponse.model_validate(image),
+            upload_url=upload_url,
+            expires_at=expires_at,
+            headers={"Content-Type": data.content_type.value},
+        )
+
+    async def complete_upload(self, *, image_id: UUID, user_id: UUID) -> Image:
+        image = await self._get_image_for_update(image_id=image_id, user_id=user_id)
+        if image.status in {
+            ImageStatus.UPLOADED,
+            ImageStatus.PROCESSING,
+            ImageStatus.READY,
+        }:
+            return image
+        if image.status != ImageStatus.PENDING:
+            raise ImageConflict()
+        # SQLite returns naive datetimes; PostgreSQL stores these with a timezone.
+        expires_at = image.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if expires_at <= datetime.now(UTC):
+            raise ImageUploadExpired()
+        try:
+            metadata = await run_in_threadpool(
+                self.storage.head_object, key=image.staging_key
+            )
+        except ClientError as exc:
+            if str(exc.response.get("Error", {}).get("Code")) in {
+                "404",
+                "NoSuchKey",
+                "NotFound",
+            }:
+                raise InvalidImageUpload() from exc
+            raise ImageStorageUnavailable() from exc
+        except BotoCoreError as exc:
+            raise ImageStorageUnavailable() from exc
+        if (
+            metadata.get("ContentLength") != image.size_bytes
+            or metadata.get("ContentType") != image.content_type
+        ):
+            raise InvalidImageUpload()
+
+        # HEAD checks upload metadata only. A worker must decode and validate the
+        # bytes and write a separate final object before setting READY.
+        image.status = ImageStatus.UPLOADED
+        try:
+            await self.session.commit()
+        except SQLAlchemyError as exc:
+            await self.session.rollback()
+            raise ImageUpdateError() from exc
+        return await self.get_image(image_id=image_id, user_id=user_id)
+
+    async def update_image(
+        self, *, image_id: UUID, user_id: UUID, data: ImageUpdate
+    ) -> Image:
+        image = await self._get_image_for_update(image_id=image_id, user_id=user_id)
+        if image.status == ImageStatus.DELETING:
+            raise ImageConflict()
+        for field, value in data.model_dump(exclude_unset=True).items():
+            setattr(image, field, value)
+        try:
+            await self.session.commit()
+        except SQLAlchemyError as exc:
+            await self.session.rollback()
+            raise ImageUpdateError() from exc
+        return await self.get_image(image_id=image_id, user_id=user_id)
+
+    async def get_download_url(
+        self, *, image_id: UUID, user_id: UUID
+    ) -> ImageURLResponse:
+        image = await self.get_image(image_id=image_id, user_id=user_id)
+        if image.status != ImageStatus.READY or image.object_key is None:
+            raise ImageNotReady()
+        expires_at = datetime.now(UTC) + timedelta(seconds=DOWNLOAD_URL_TTL_SECONDS)
+        try:
+            url = await run_in_threadpool(
+                self.storage.generate_download_url,
+                key=image.object_key,
+                expires_in=DOWNLOAD_URL_TTL_SECONDS,
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise ImageStorageUnavailable() from exc
+        return ImageURLResponse(url=url, expires_at=expires_at)
+
+    async def delete_image(self, *, image_id: UUID, user_id: UUID) -> None:
+        image = await self._get_image_for_update(image_id=image_id, user_id=user_id)
+        if image.status == ImageStatus.PROCESSING:
+            raise ImageConflict()
+        attached_item = await self.session.scalar(
+            select(ClothingItem.id).where(ClothingItem.image_id == image.id)
+        )
+        if attached_item is not None:
+            raise ImageConflict()
+        # Retain a retryable record if R2 deletion or the final DB commit fails.
+        image.status = ImageStatus.DELETING
+        try:
+            await self.session.commit()
+        except SQLAlchemyError as exc:
+            await self.session.rollback()
+            raise ImageDeleteError() from exc
+        try:
+            await run_in_threadpool(self.storage.delete_object, key=image.staging_key)
+            if image.object_key is not None:
+                await run_in_threadpool(
+                    self.storage.delete_object, key=image.object_key
+                )
+        except (BotoCoreError, ClientError) as exc:
+            raise ImageStorageUnavailable() from exc
+        try:
+            await self.session.delete(image)
+            await self.session.commit()
+        except SQLAlchemyError as exc:
+            await self.session.rollback()
+            raise ImageDeleteError() from exc

@@ -17,6 +17,7 @@ from src.clothing_items.constants import (
     WarmthLevel,
 )
 from src.database import Base
+from src.images.models import Image
 
 if TYPE_CHECKING:
     from src.outfits.models import Outfit
@@ -36,7 +37,13 @@ class ClothingItem(Base):
 
     name: Mapped[str] = mapped_column(String(100))
 
-    image_key: Mapped[str] = mapped_column(String(512), unique=True)
+    image_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("images.id", name="fk_clothing_items_image_id", ondelete="RESTRICT"),
+        unique=True,
+    )
+
+    image: Mapped[Image] = relationship()
 
     category: Mapped[ClothingCategory] = mapped_column(SAEnum(ClothingCategory))
 

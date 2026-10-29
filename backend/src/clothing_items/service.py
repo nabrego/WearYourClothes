@@ -17,11 +17,35 @@ from src.clothing_items.exceptions import (
 )
 from src.clothing_items.models import ClothingItem, ClothingItemColor, Color
 from src.clothing_items.schemas import ClothingItemCreate, ClothingItemUpdate
+from src.images.constants import ImageStatus
+from src.images.exceptions import ImageNotFound, ImageNotReady
+from src.images.models import Image
 
 
 class ClothingItemService:
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def _get_attachable_image(
+        self, *, image_id: UUID, user_id: UUID, item_id: int | None = None
+    ) -> Image:
+        # Coordinate attachment with ImageService.delete_image's row lock.
+        image = await self.session.scalar(
+            select(Image)
+            .where(Image.id == image_id, Image.user_id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if image is None:
+            raise ImageNotFound()
+        if image.status != ImageStatus.READY or image.object_key is None:
+            raise ImageNotReady()
+        statement = select(ClothingItem.id).where(ClothingItem.image_id == image_id)
+        if item_id is not None:
+            statement = statement.where(ClothingItem.id != item_id)
+        if await self.session.scalar(statement) is not None:
+            raise ClothingItemConflict()
+        return image
 
     async def get_item(self, *, item_id: int, user_id: UUID) -> ClothingItem:
         statement = (
@@ -72,6 +96,7 @@ class ClothingItemService:
             raise InvalidColorSelection()
 
         try:
+            await self._get_attachable_image(image_id=data.image_id, user_id=user_id)
             if color_ids:
                 existing_color_ids = set(
                     await self.session.scalars(
@@ -96,7 +121,12 @@ class ClothingItemService:
 
             self.session.add(item)
             await self.session.commit()
-        except InvalidColorSelection:
+        except (
+            InvalidColorSelection,
+            ImageNotFound,
+            ImageNotReady,
+            ClothingItemConflict,
+        ):
             await self.session.rollback()
             raise
         except IntegrityError as exc:
@@ -129,11 +159,18 @@ class ClothingItemService:
         ):
             raise InvalidCategoryForClothingType()
 
-        for field, value in changes.items():
-            setattr(item, field, value)
-
         try:
+            if data.image_id is not None:
+                image = await self._get_attachable_image(
+                    image_id=data.image_id, user_id=user_id, item_id=item_id
+                )
+                item.image = image
+            for field, value in changes.items():
+                setattr(item, field, value)
             await self.session.commit()
+        except (ImageNotFound, ImageNotReady, ClothingItemConflict):
+            await self.session.rollback()
+            raise
         except IntegrityError as exc:
             await self.session.rollback()
             raise ClothingItemConflict() from exc

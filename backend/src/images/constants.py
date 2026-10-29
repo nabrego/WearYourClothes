@@ -1,0 +1,27 @@
+from enum import Enum
+
+MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
+UPLOAD_URL_TTL_SECONDS = 600
+DOWNLOAD_URL_TTL_SECONDS = 900
+
+
+class ImageContentType(str, Enum):
+    JPEG = "image/jpeg"
+    PNG = "image/png"
+    WEBP = "image/webp"
+
+
+class ImageStatus(str, Enum):
+    PENDING = "pending"
+    UPLOADED = "uploaded"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+    DELETING = "deleting"
+
+
+class ClassificationStatus(str, Enum):
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    FAILED = "failed"

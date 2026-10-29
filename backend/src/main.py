@@ -11,6 +11,7 @@ from src.auth.router import auth_router
 from src.calendar_entries.router import calendar_entries_router
 from src.clothing_items.router import clothing_items_router
 from src.config import settings
+from src.images.router import images_router
 from src.outfits.router import outfits_router
 from src.trips.router import trips_router
 from src.users.router import users_router
@@ -57,6 +58,11 @@ protected_API.include_router(
     clothing_items_router,
     prefix="/clothing-items",
     tags=["clothing-items"],
+)
+protected_API.include_router(
+    images_router,
+    prefix="/images",
+    tags=["images"],
 )
 protected_API.include_router(
     outfits_router,
