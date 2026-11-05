@@ -54,7 +54,12 @@ class TransactionFactory:
                     async def execute(statement):
                         return session.execute(statement)
 
-                    yield SimpleNamespace(scalar=scalar, execute=execute)
+                    async def scalars(statement):
+                        return session.scalars(statement)
+
+                    yield SimpleNamespace(
+                        scalar=scalar, execute=execute, scalars=scalars
+                    )
                     if self.fail_commit:
                         self.fail_commit = False
                         raise SQLAlchemyError("simulated commit failure")

@@ -1,4 +1,5 @@
 import asyncio
+from importlib import import_module
 from logging.config import fileConfig
 
 from sqlalchemy import pool
@@ -28,6 +29,7 @@ if config.config_file_name is not None:
 
 # Importing the model modules above registers all tables on Base.metadata,
 # which is what autogenerate diffs against.
+import_module("src.jobs.models")
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

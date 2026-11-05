@@ -31,6 +31,7 @@ from src.images.exceptions import (
 from src.images.models import Image
 from src.images.schemas import ImageCreate, ImageUpdate
 from src.images.service import ImageService
+from src.jobs.models import ImageProcessingJob
 from src.outfits import models as outfit_models  # noqa: F401
 from src.storage.service import R2StorageService
 from src.users import models as user_models  # noqa: F401
@@ -115,6 +116,10 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(completed.status, ImageStatus.UPLOADED)
         self.storage.head_object.assert_called_once_with(key=image.object_key)
+        jobs = self.db.scalars(select(ImageProcessingJob)).all()
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0].image_id, image.id)
+        self.assertEqual(jobs[0].status, "queued")
         with self.assertRaises(ImageNotReady):
             await self.service.get_download_url(image_id=image.id, user_id=self.user_id)
 

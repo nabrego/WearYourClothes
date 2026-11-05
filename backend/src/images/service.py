@@ -33,6 +33,7 @@ from src.images.schemas import (
     ImageUploadResponse,
     ImageURLResponse,
 )
+from src.jobs.models import ImageProcessingJob
 from src.storage.service import R2StorageService
 
 
@@ -152,6 +153,7 @@ class ImageService:
 
         image.status = ImageStatus.UPLOADED
         try:
+            self.session.add(ImageProcessingJob(image_id=image.id))
             await self.session.commit()
         except SQLAlchemyError as exc:
             await self.session.rollback()

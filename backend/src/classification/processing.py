@@ -1,6 +1,7 @@
 import logging
 import math
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -18,6 +19,7 @@ from src.classification.utils import composite_cutout_on_white, open_image
 from src.clothing_items.constants import TYPE_CATEGORY
 from src.images.constants import ClassificationStatus, ImageStatus
 from src.images.models import Image
+from src.jobs.models import ImageProcessingJob
 from src.storage.service import R2StorageService
 
 if TYPE_CHECKING:
@@ -46,8 +48,23 @@ class ImageProcessor:
         self.classifier = classifier
         self.session_factory = session_factory
 
-    async def _claim(self, image_id: UUID) -> ProcessingAttempt | None:
+    async def _claim(
+        self, image_id: UUID, processing_token: UUID | None = None
+    ) -> ProcessingAttempt | None:
         async with self.session_factory.begin() as session:
+            if processing_token is not None:
+                job = await session.scalar(
+                    select(ImageProcessingJob)
+                    .where(
+                        ImageProcessingJob.image_id == image_id,
+                        ImageProcessingJob.status == "running",
+                        ImageProcessingJob.lease_token == processing_token,
+                        ImageProcessingJob.lease_expires_at > datetime.now(UTC),
+                    )
+                    .with_for_update()
+                )
+                if job is None:
+                    return None
             record = await session.scalar(
                 select(Image).where(Image.id == image_id).with_for_update()
             )
@@ -62,7 +79,7 @@ class ImageProcessor:
                     "Image %s is not eligible for processing; skipping", image_id
                 )
                 return None
-            token = uuid4()
+            token = processing_token or uuid4()
             record.processing_token = token
             if record.status != ImageStatus.READY:
                 record.status = ImageStatus.PROCESSING
@@ -129,13 +146,15 @@ class ImageProcessor:
                 "Could not persist processing failure for image %s", attempt.image_id
             )
 
-    async def process(self, *, image_id: UUID) -> None:
+    async def process(
+        self, *, image_id: UUID, processing_token: UUID | None = None
+    ) -> None:
         attempt = None
         original = None
         classification_image = None
         stage = "claim"
         try:
-            attempt = await self._claim(image_id)
+            attempt = await self._claim(image_id, processing_token)
             if attempt is None:
                 return
             stage = "download and validation"
