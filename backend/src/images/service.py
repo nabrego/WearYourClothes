@@ -73,13 +73,13 @@ class ImageService:
     ) -> ImageUploadResponse:
         image_id = uuid4()
         expires_at = datetime.now(UTC) + timedelta(seconds=UPLOAD_URL_TTL_SECONDS)
-        staging_key = self.storage.generate_staging_key(
-            user_id=user_id, image_id=image_id
+        object_key = self.storage.generate_image_key(
+            user_id=user_id, image_id=image_id, content_type=data.content_type.value
         )
         try:
             upload_url = await run_in_threadpool(
                 self.storage.generate_upload_url,
-                key=staging_key,
+                key=object_key,
                 content_type=data.content_type.value,
                 expires_in=UPLOAD_URL_TTL_SECONDS,
             )
@@ -90,7 +90,7 @@ class ImageService:
             id=image_id,
             user_id=user_id,
             original_filename=data.original_filename,
-            staging_key=staging_key,
+            object_key=object_key,
             content_type=data.content_type.value,
             size_bytes=data.size_bytes,
             status=ImageStatus.PENDING,
@@ -125,7 +125,6 @@ class ImageService:
             return image
         if image.status != ImageStatus.PENDING:
             raise ImageConflict()
-        # SQLite returns naive datetimes; PostgreSQL stores these with a timezone.
         expires_at = image.expires_at
         if expires_at.tzinfo is None:
             expires_at = expires_at.replace(tzinfo=UTC)
@@ -133,7 +132,7 @@ class ImageService:
             raise ImageUploadExpired()
         try:
             metadata = await run_in_threadpool(
-                self.storage.head_object, key=image.staging_key
+                self.storage.head_object, key=image.object_key
             )
         except ClientError as exc:
             if str(exc.response.get("Error", {}).get("Code")) in {
@@ -151,8 +150,6 @@ class ImageService:
         ):
             raise InvalidImageUpload()
 
-        # HEAD checks upload metadata only. A worker must decode and validate the
-        # bytes and write a separate final object before setting READY.
         image.status = ImageStatus.UPLOADED
         try:
             await self.session.commit()
@@ -180,7 +177,7 @@ class ImageService:
         self, *, image_id: UUID, user_id: UUID
     ) -> ImageURLResponse:
         image = await self.get_image(image_id=image_id, user_id=user_id)
-        if image.status != ImageStatus.READY or image.object_key is None:
+        if image.status != ImageStatus.READY:
             raise ImageNotReady()
         expires_at = datetime.now(UTC) + timedelta(seconds=DOWNLOAD_URL_TTL_SECONDS)
         try:
@@ -202,7 +199,6 @@ class ImageService:
         )
         if attached_item is not None:
             raise ImageConflict()
-        # Retain a retryable record if R2 deletion or the final DB commit fails.
         image.status = ImageStatus.DELETING
         try:
             await self.session.commit()
@@ -210,11 +206,7 @@ class ImageService:
             await self.session.rollback()
             raise ImageDeleteError() from exc
         try:
-            await run_in_threadpool(self.storage.delete_object, key=image.staging_key)
-            if image.object_key is not None:
-                await run_in_threadpool(
-                    self.storage.delete_object, key=image.object_key
-                )
+            await run_in_threadpool(self.storage.delete_object, key=image.object_key)
         except (BotoCoreError, ClientError) as exc:
             raise ImageStorageUnavailable() from exc
         try:

@@ -44,7 +44,6 @@ async def load_context_node(state: PackingState, runtime: Runtime[PackingContext
             clothing_type=item.clothing_type,
             warmth_level=item.warmth_level,
             formality=item.formality,
-            colors=[entry.color.name for entry in item.colors],
         )
         for item in clothes
         if item.status == ClothingStatus.ACTIVE

@@ -49,8 +49,8 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
         self.session.rollback = AsyncMock(side_effect=self.db.rollback)
         self.session.delete = AsyncMock(side_effect=self.db.delete)
         self.storage = Mock(spec=R2StorageService)
-        self.storage.generate_staging_key.side_effect = lambda user_id, image_id: (
-            f"staging/{user_id}/{image_id}"
+        self.storage.generate_image_key.side_effect = (
+            R2StorageService.generate_image_key.__get__(self.storage, R2StorageService)
         )
         self.storage.generate_upload_url.return_value = "https://example.com/upload"
         self.storage.generate_download_url.return_value = "https://example.com/download"
@@ -76,11 +76,13 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
         result = await self.service.create_image(data=self.data, user_id=self.user_id)
         image = self.db.get(Image, result.image.id)
         self.assertEqual(image.user_id, self.user_id)
-        self.assertEqual(image.staging_key, f"staging/{self.user_id}/{image.id}")
-        self.assertIsNone(image.object_key)
+        self.assertEqual(image.object_key, f"images/{self.user_id}/{image.id}.jpg")
+        self.storage.generate_upload_url.assert_called_once_with(
+            key=image.object_key, content_type="image/jpeg", expires_in=600
+        )
         self.assertEqual(result.image.status, ImageStatus.PENDING)
         self.assertEqual(result.headers, {"Content-Type": "image/jpeg"})
-        self.assertNotIn("staging_key", result.image.model_dump())
+        self.assertNotIn("object_key", result.image.model_dump())
 
     async def test_other_users_images_are_hidden_for_all_operations(self):
         image = await self.create_image()
@@ -110,7 +112,7 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
                 image_id=image.id, user_id=self.user_id
             )
             self.assertEqual(completed.status, ImageStatus.UPLOADED)
-        self.storage.head_object.assert_called_once_with(key=image.staging_key)
+        self.storage.head_object.assert_called_once_with(key=image.object_key)
         with self.assertRaises(ImageNotReady):
             await self.service.get_download_url(image_id=image.id, user_id=self.user_id)
 
@@ -151,9 +153,8 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
             await self.service.complete_upload(image_id=image.id, user_id=self.user_id)
         self.storage.head_object.assert_not_called()
 
-    async def test_download_signs_only_ready_final_key(self):
+    async def test_download_signs_ready_original_key(self):
         image = await self.create_image()
-        image.object_key = f"images/{self.user_id}/{image.id}.webp"
         image.status = ImageStatus.READY
         self.db.commit()
         result = await self.service.get_download_url(
@@ -166,24 +167,23 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_metadata_update_preserves_storage_fields(self):
         image = await self.create_image()
-        staging_key = image.staging_key
+        object_key = image.object_key
         updated = await self.service.update_image(
             image_id=image.id,
             user_id=self.user_id,
             data=ImageUpdate(original_filename="renamed.jpg"),
         )
         self.assertEqual(updated.original_filename, "renamed.jpg")
-        self.assertEqual(updated.staging_key, staging_key)
+        self.assertEqual(updated.object_key, object_key)
         self.assertEqual(updated.status, ImageStatus.PENDING)
 
-    async def test_delete_removes_both_objects_and_record(self):
+    async def test_delete_removes_single_object_and_record(self):
         image = await self.create_image()
-        image.object_key = "images/final.webp"
         image.status = ImageStatus.READY
         self.db.commit()
         image_id = image.id
         await self.service.delete_image(image_id=image_id, user_id=self.user_id)
-        self.assertEqual(self.storage.delete_object.call_count, 2)
+        self.storage.delete_object.assert_called_once_with(key=image.object_key)
         self.assertIsNone(self.db.get(Image, image_id))
 
     async def test_failed_delete_retains_retryable_record(self):

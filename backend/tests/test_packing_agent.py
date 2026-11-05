@@ -66,7 +66,6 @@ def item(id, category="top", clothing_type="short_sleeve_t_shirt", **changes):
                 "clothing_type": clothing_type,
                 "warmth_level": None,
                 "formality": "casual",
-                "colors": ["Black"],
             }
             | changes
         )
@@ -380,9 +379,6 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
                         i.model_dump()
                         | {
                             "status": ClothingStatus.ACTIVE,
-                            "colors": [
-                                SimpleNamespace(color=SimpleNamespace(name="Black"))
-                            ],
                         }
                     )
                 )

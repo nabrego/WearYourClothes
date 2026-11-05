@@ -42,14 +42,6 @@ class R2StorageService:
             ExpiresIn=expires_in,
         )
 
-    def generate_staging_key(
-        self,
-        *,
-        user_id: UUID,
-        image_id: UUID,
-    ) -> str:
-        return f"staging/{user_id}/{image_id}"
-
     def head_object(self, *, key: str) -> dict[str, Any]:
         return dict(self.s3_client.head_object(Bucket=self.bucket_name, Key=key))
 
@@ -61,5 +53,30 @@ class R2StorageService:
         *,
         user_id: UUID,
         image_id: UUID,
+        content_type: str,
     ) -> str:
-        return f"images/{user_id}/{image_id}.webp"
+        extensions = {
+            "image/jpeg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+        }
+        return f"images/{user_id}/{image_id}.{extensions[content_type]}"
+
+    def download_bytes(self, *, key: str, max_bytes: int) -> bytes:
+        response = self.s3_client.get_object(
+            Bucket=self.bucket_name,
+            Key=key,
+        )
+        body = response["Body"]
+
+        try:
+            if response["ContentLength"] > max_bytes:
+                raise ValueError("Image exceeds the size limit")
+
+            data = body.read(max_bytes + 1)
+            if len(data) > max_bytes:
+                raise ValueError("Image exceeds the size limit")
+
+            return data
+        finally:
+            body.close()

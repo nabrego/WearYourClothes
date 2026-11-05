@@ -29,14 +29,6 @@ class InvalidCategoryForClothingType(HTTPException):
         )
 
 
-class InvalidColorSelection(HTTPException):
-    def __init__(self) -> None:
-        super().__init__(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="One or more selected colors are invalid",
-        )
-
-
 class ClothingItemConflict(HTTPException):
     def __init__(self) -> None:
         super().__init__(

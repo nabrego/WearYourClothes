@@ -3,7 +3,6 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio.session import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from src.clothing_items.constants import TYPE_CATEGORY
 from src.clothing_items.exceptions import (
@@ -13,9 +12,8 @@ from src.clothing_items.exceptions import (
     ClothingItemNotFound,
     ClothingItemUpdateError,
     InvalidCategoryForClothingType,
-    InvalidColorSelection,
 )
-from src.clothing_items.models import ClothingItem, ClothingItemColor, Color
+from src.clothing_items.models import ClothingItem
 from src.clothing_items.schemas import ClothingItemCreate, ClothingItemUpdate
 from src.images.constants import ImageStatus
 from src.images.exceptions import ImageNotFound, ImageNotReady
@@ -29,7 +27,6 @@ class ClothingItemService:
     async def _get_attachable_image(
         self, *, image_id: UUID, user_id: UUID, item_id: int | None = None
     ) -> Image:
-        # Coordinate attachment with ImageService.delete_image's row lock.
         image = await self.session.scalar(
             select(Image)
             .where(Image.id == image_id, Image.user_id == user_id)
@@ -38,7 +35,7 @@ class ClothingItemService:
         )
         if image is None:
             raise ImageNotFound()
-        if image.status != ImageStatus.READY or image.object_key is None:
+        if image.status != ImageStatus.READY:
             raise ImageNotReady()
         statement = select(ClothingItem.id).where(ClothingItem.image_id == image_id)
         if item_id is not None:
@@ -48,15 +45,9 @@ class ClothingItemService:
         return image
 
     async def get_item(self, *, item_id: int, user_id: UUID) -> ClothingItem:
-        statement = (
-            select(ClothingItem)
-            .where(
-                ClothingItem.id == item_id,
-                ClothingItem.user_id == user_id,
-            )
-            .options(
-                selectinload(ClothingItem.colors).selectinload(ClothingItemColor.color)
-            )
+        statement = select(ClothingItem).where(
+            ClothingItem.id == item_id,
+            ClothingItem.user_id == user_id,
         )
 
         clothing_item = await self.session.scalar(statement)
@@ -70,9 +61,6 @@ class ClothingItemService:
             select(ClothingItem)
             .where(
                 ClothingItem.user_id == user_id,
-            )
-            .options(
-                selectinload(ClothingItem.colors).selectinload(ClothingItemColor.color)
             )
             .order_by(ClothingItem.created_at.desc())
         )
@@ -90,39 +78,17 @@ class ClothingItemService:
         if TYPE_CATEGORY[data.clothing_type] != data.category:
             raise InvalidCategoryForClothingType()
 
-        color_data = data.colors
-        color_ids = [entry.color_id for entry in color_data]
-        if len(color_ids) != len(set(color_ids)):
-            raise InvalidColorSelection()
-
         try:
             await self._get_attachable_image(image_id=data.image_id, user_id=user_id)
-            if color_ids:
-                existing_color_ids = set(
-                    await self.session.scalars(
-                        select(Color.id).where(Color.id.in_(color_ids))
-                    )
-                )
-                if existing_color_ids != set(color_ids):
-                    raise InvalidColorSelection()
-
-            item_values = data.model_dump(exclude={"colors", "status"})
+            item_values = data.model_dump(exclude={"status"})
             if data.status is not None:
                 item_values["status"] = data.status
 
             item = ClothingItem(user_id=user_id, **item_values)
-            item.colors = [
-                ClothingItemColor(
-                    color_id=entry.color_id,
-                    percent_coverage=entry.percent_coverage,
-                )
-                for entry in color_data
-            ]
 
             self.session.add(item)
             await self.session.commit()
         except (
-            InvalidColorSelection,
             ImageNotFound,
             ImageNotReady,
             ClothingItemConflict,

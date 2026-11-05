@@ -42,10 +42,7 @@
         "category": "top",
         "clothing_type": "short_sleeve_t_shirt",
         "warmth_level": "light",
-        "formality": "casual",
-        "colors": [
-          "white"
-        ]
+        "formality": "casual"
       },
       {
         "id": 102,
@@ -53,10 +50,7 @@
         "category": "top",
         "clothing_type": "short_sleeve_t_shirt",
         "warmth_level": "light",
-        "formality": "casual",
-        "colors": [
-          "navy"
-        ]
+        "formality": "casual"
       },
       {
         "id": 103,
@@ -64,10 +58,7 @@
         "category": "top",
         "clothing_type": "short_sleeve_t_shirt",
         "warmth_level": "light",
-        "formality": "casual",
-        "colors": [
-          "gray"
-        ]
+        "formality": "casual"
       },
       {
         "id": 104,
@@ -75,10 +66,7 @@
         "category": "bottom",
         "clothing_type": "jeans",
         "warmth_level": "light",
-        "formality": "casual",
-        "colors": [
-          "blue"
-        ]
+        "formality": "casual"
       },
       {
         "id": 105,
@@ -86,10 +74,7 @@
         "category": "footwear",
         "clothing_type": "sneakers",
         "warmth_level": "light",
-        "formality": "casual",
-        "colors": [
-          "white"
-        ]
+        "formality": "casual"
       }
     ],
     "weather": {

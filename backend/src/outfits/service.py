@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio.session import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.clothing_items.models import ClothingItem, ClothingItemColor
+from src.clothing_items.models import ClothingItem
 from src.outfits.exceptions import (
     InvalidOutfitComposition,
     InvalidOutfitSelection,
@@ -36,9 +36,7 @@ class OutfitsService:
                 Outfit.user_id == user_id,
             )
             .options(
-                selectinload(Outfit.clothing_items)
-                .selectinload(ClothingItem.colors)
-                .selectinload(ClothingItemColor.color),
+                selectinload(Outfit.clothing_items),
                 selectinload(Outfit.calendar_entries),
             )
         )
@@ -58,9 +56,7 @@ class OutfitsService:
             select(Outfit)
             .where(Outfit.user_id == user_id)
             .options(
-                selectinload(Outfit.clothing_items)
-                .selectinload(ClothingItem.colors)
-                .selectinload(ClothingItemColor.color),
+                selectinload(Outfit.clothing_items),
                 selectinload(Outfit.calendar_entries),
             )
         )

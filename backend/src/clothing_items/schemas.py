@@ -13,26 +13,6 @@ from src.clothing_items.constants import (
 )
 
 
-class ColorResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    name: str = Field(max_length=50)
-    hex: str = Field(max_length=7)
-
-
-class ClothingItemColorCreate(BaseModel):
-    color_id: int = Field(gt=0)
-    percent_coverage: int = Field(gt=0, le=100)
-
-
-class ClothingItemColorResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    color: ColorResponse
-    percent_coverage: int = Field(ge=0, le=100)
-
-
 class ClothingItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -45,7 +25,6 @@ class ClothingItemCreate(BaseModel):
     warmth_level: WarmthLevel | None = None
     formality: Formality | None = None
     status: ClothingStatus | None = None
-    colors: list[ClothingItemColorCreate] = Field(default_factory=list)
 
 
 class ClothingItemUpdate(BaseModel):
@@ -88,4 +67,3 @@ class ClothingItemResponse(BaseModel):
     status: ClothingStatus
     created_at: datetime
     updated_at: datetime
-    colors: list[ClothingItemColorResponse] = Field(default_factory=list)

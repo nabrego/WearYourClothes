@@ -22,7 +22,7 @@ with patch.dict(
         ClothingItemNotFound,
         InvalidCategoryForClothingType,
     )
-    from src.clothing_items.models import ClothingItem, Color
+    from src.clothing_items.models import ClothingItem
     from src.clothing_items.schemas import ClothingItemCreate, ClothingItemUpdate
     from src.clothing_items.service import ClothingItemService
     from src.database import Base
@@ -38,14 +38,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
         self.engine = create_engine("sqlite://")
         Base.metadata.create_all(self.engine)
         self.db = Session(self.engine, expire_on_commit=False)
-        self.db.add_all(
-            [
-                Color(id=1, name="Black", hex="#000000"),
-                Color(id=2, name="White", hex="#FFFFFF"),
-            ]
-        )
-        self.db.commit()
-
         self.session = Mock()
         self.session.scalar = AsyncMock(side_effect=self.db.scalar)
         self.session.scalars = AsyncMock(side_effect=self.db.scalars)
@@ -62,7 +54,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
             id=image_id,
             user_id=user_id or self.user_id,
             original_filename="shirt.webp",
-            staging_key=f"staging/{image_id}",
             object_key=f"images/{image_id}.webp",
             content_type="image/webp",
             size_bytes=100,
@@ -92,7 +83,7 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
         self.db.close()
         self.engine.dispose()
 
-    async def test_create_item_assigns_owner_and_colors(self):
+    async def test_create_item_assigns_owner_and_image(self):
         data = ClothingItemCreate(
             name="Black tee",
             image_id=self.image.id,
@@ -100,10 +91,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
             clothing_type=ClothingType.SHORT_SLEEVE_T_SHIRT,
             purchase_price="20.00",
             purchase_date="2026-10-14",
-            colors=[
-                {"color_id": 1, "percent_coverage": 90},
-                {"color_id": 2, "percent_coverage": 10},
-            ],
         )
 
         item = await self.service.create_item(data=data, user_id=self.user_id)
@@ -112,8 +99,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(item.image_id, self.image.id)
         self.assertEqual(item.image.id, self.image.id)
         self.assertEqual(item.status.value, "active")
-        self.assertEqual(len(item.colors), 2)
-        self.assertEqual(item.colors[0].color.name, "Black")
 
     async def test_create_rejects_mismatched_category(self):
         data = ClothingItemCreate(
@@ -178,7 +163,7 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
                 )
         self.assertIsNone(self.db.scalar(select(ClothingItem)))
 
-    async def test_only_ready_images_with_final_objects_can_be_attached(self):
+    async def test_only_ready_images_can_be_attached(self):
         for status in (
             ImageStatus.PENDING,
             ImageStatus.UPLOADED,
@@ -192,13 +177,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
                 await self.service.create_item(
                     data=self.create_data(), user_id=self.user_id
                 )
-        self.image.status = ImageStatus.READY
-        self.image.object_key = None
-        self.db.commit()
-        with self.assertRaises(ImageNotReady):
-            await self.service.create_item(
-                data=self.create_data(), user_id=self.user_id
-            )
 
     async def test_image_cannot_be_shared_between_clothing_items(self):
         await self.service.create_item(data=self.create_data(), user_id=self.user_id)

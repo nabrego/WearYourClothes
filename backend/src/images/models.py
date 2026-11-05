@@ -34,8 +34,7 @@ class Image(Base):
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
     )
     original_filename: Mapped[str] = mapped_column(String(255))
-    staging_key: Mapped[str] = mapped_column(String(512), unique=True)
-    object_key: Mapped[str | None] = mapped_column(String(512), unique=True)
+    object_key: Mapped[str] = mapped_column(String(512), unique=True)
     content_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(Integer)
     width: Mapped[int | None] = mapped_column(Integer)
@@ -51,6 +50,7 @@ class Image(Base):
     classification_result: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     model_revision: Mapped[str | None] = mapped_column(String(255))
     taxonomy_version: Mapped[str | None] = mapped_column(String(100))
+    processing_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

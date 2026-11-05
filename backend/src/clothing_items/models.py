@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Date, DateTime, Integer, Numeric, String, func
+from sqlalchemy import Date, DateTime, Numeric, String, func
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -75,58 +75,7 @@ class ClothingItem(Base):
 
     user: Mapped["User"] = relationship(back_populates="clothing_items")
 
-    colors: Mapped[list["ClothingItemColor"]] = relationship(
-        back_populates="clothing_item",
-        cascade="all, delete-orphan",
-    )
-
     outfits: Mapped[list["Outfit"]] = relationship(
         secondary="outfit_clothing_items",
         back_populates="clothing_items",
     )
-
-
-class Color(Base):
-    __tablename__ = "colors"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-
-    name: Mapped[str] = mapped_column(
-        String(50),
-        unique=True,
-        nullable=False,
-    )
-
-    hex: Mapped[str] = mapped_column(
-        String(7),
-        unique=True,
-        nullable=False,
-    )
-
-    # Allows us to navigate from color to clothing_item
-    clothing_associations: Mapped[list["ClothingItemColor"]] = relationship(
-        back_populates="color"
-    )
-
-
-class ClothingItemColor(Base):
-    __tablename__ = "clothing_item_colors"
-
-    clothing_item_id: Mapped[int] = mapped_column(
-        ForeignKey("clothing_items.id"),
-        primary_key=True,
-    )
-
-    color_id: Mapped[int] = mapped_column(
-        ForeignKey("colors.id"),
-        primary_key=True,
-    )
-
-    percent_coverage: Mapped[int] = mapped_column(
-        Integer,
-        CheckConstraint("percent_coverage > 0 AND percent_coverage <= 100"),
-    )
-
-    clothing_item: Mapped[ClothingItem] = relationship(back_populates="colors")
-
-    color: Mapped[Color] = relationship(back_populates="clothing_associations")

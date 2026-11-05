@@ -73,7 +73,7 @@ class TripSnapshot(BaseModel):
 
 
 class WardrobeItemSnapshot(BaseModel):
-    """One eligible garment; the loader flattens color associations to names.
+    """One eligible garment.
 
     The loader must enforce ownership and exclude retired or donated items.
     """
@@ -84,4 +84,3 @@ class WardrobeItemSnapshot(BaseModel):
     clothing_type: ClothingType
     warmth_level: WarmthLevel | None
     formality: Formality | None
-    colors: list[str] = Field(default_factory=list)
