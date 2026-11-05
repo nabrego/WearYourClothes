@@ -21,9 +21,3 @@ class ImageDownloadError(ImageProcessingError):
 
 class ImageClassificationError(ImageProcessingError):
     """Background removal, inference, or its output was invalid."""
-
-
-class ImageUploadNotSettledError(ImageProcessingError):
-    """The upload URL still permits overwriting the original object."""
-
-    retryable = True

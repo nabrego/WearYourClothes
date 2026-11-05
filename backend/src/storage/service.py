@@ -38,6 +38,7 @@ class R2StorageService:
                 "Bucket": self.bucket_name,
                 "Key": key,
                 "ContentType": content_type,
+                "IfNoneMatch": "*",
             },
             ExpiresIn=expires_in,
         )

@@ -81,7 +81,9 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
             key=image.object_key, content_type="image/jpeg", expires_in=600
         )
         self.assertEqual(result.image.status, ImageStatus.PENDING)
-        self.assertEqual(result.headers, {"Content-Type": "image/jpeg"})
+        self.assertEqual(
+            result.headers, {"Content-Type": "image/jpeg", "If-None-Match": "*"}
+        )
         self.assertNotIn("object_key", result.image.model_dump())
 
     async def test_other_users_images_are_hidden_for_all_operations(self):

@@ -1,7 +1,6 @@
 import logging
 import math
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -13,7 +12,6 @@ from starlette.concurrency import run_in_threadpool
 from src.classification.exceptions import (
     ImageClassificationError,
     ImageDownloadError,
-    ImageUploadNotSettledError,
     InvalidImageError,
 )
 from src.classification.utils import composite_cutout_on_white, open_image
@@ -64,11 +62,6 @@ class ImageProcessor:
                     "Image %s is not eligible for processing; skipping", image_id
                 )
                 return None
-            expiry = record.expires_at
-            if expiry.tzinfo is None:
-                expiry = expiry.replace(tzinfo=UTC)
-            if expiry > datetime.now(UTC):
-                raise ImageUploadNotSettledError("Retry after the upload URL expires")
             token = uuid4()
             record.processing_token = token
             if record.status != ImageStatus.READY:
@@ -182,9 +175,6 @@ class ImageProcessor:
                 raise ImageClassificationError("Image analysis failed") from exc
             stage = "save classification"
             await self._save_result(attempt, result)
-        except ImageUploadNotSettledError:
-            logger.info("Image %s upload URL is still active; retry later", image_id)
-            raise
         except (InvalidImageError, ImageDownloadError) as exc:
             logger.exception("Image %s failed during %s", image_id, stage)
             if attempt is not None:

@@ -112,7 +112,7 @@ class ImageService:
             image=ImageResponse.model_validate(image),
             upload_url=upload_url,
             expires_at=expires_at,
-            headers={"Content-Type": data.content_type.value},
+            headers={"Content-Type": data.content_type.value, "If-None-Match": "*"},
         )
 
     async def complete_upload(self, *, image_id: UUID, user_id: UUID) -> Image:

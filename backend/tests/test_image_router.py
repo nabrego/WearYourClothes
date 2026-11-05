@@ -75,7 +75,7 @@ class ImageRouterTests(unittest.TestCase):
             "image": self.result,
             "upload_url": "https://example.com/put",
             "expires_at": self.result["expires_at"],
-            "headers": {"Content-Type": "image/jpeg"},
+            "headers": {"Content-Type": "image/jpeg", "If-None-Match": "*"},
         }
         self.service.get_download_url.return_value = {
             "url": "https://example.com/get",
@@ -91,7 +91,10 @@ class ImageRouterTests(unittest.TestCase):
             f"{self.base}/uploads", json=self.payload, headers=self.headers
         )
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["headers"], {"Content-Type": "image/jpeg"})
+        self.assertEqual(
+            response.json()["headers"],
+            {"Content-Type": "image/jpeg", "If-None-Match": "*"},
+        )
         self.assertEqual(
             self.service.create_image.call_args.kwargs["user_id"], self.user_id
         )

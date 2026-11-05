@@ -20,7 +20,6 @@ from src.calendar_entries import models as calendar_models  # noqa: F401
 from src.classification.exceptions import (
     ImageClassificationError,
     ImageDownloadError,
-    ImageUploadNotSettledError,
     InvalidImageError,
 )
 from src.classification.processing import ImageProcessor
@@ -170,14 +169,15 @@ class ImageProcessorTests(unittest.IsolatedAsyncioTestCase):
         await self.processor.process(image_id=self.image_id)
         self.open_mock.assert_not_called()
 
-    async def test_active_upload_url_defers_processing_without_changing_state(self):
+    async def test_active_upload_url_does_not_delay_processing(self):
         self.change(expires_at=datetime.now(UTC) + timedelta(minutes=1))
-        with self.assertRaises(ImageUploadNotSettledError) as caught:
-            await self.processor.process(image_id=self.image_id)
-        self.assertTrue(caught.exception.retryable)
-        self.assertEqual(self.record().status, ImageStatus.UPLOADED)
+        await self.processor.process(image_id=self.image_id)
+        self.assertEqual(self.record().status, ImageStatus.READY)
+        self.assertEqual(
+            self.record().classification_status, ClassificationStatus.COMPLETED
+        )
         self.assertIsNone(self.record().processing_token)
-        self.open_mock.assert_not_called()
+        self.classifier.classify.assert_called_once()
 
     async def test_invalid_original_is_failed_and_error_propagates(self):
         self.open_mock.side_effect = InvalidImageError("invalid bytes")
