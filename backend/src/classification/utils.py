@@ -60,6 +60,9 @@ def open_image(
         with BytesIO(data) as buffer, PILImage.open(buffer) as source:
             content_types = {
                 "JPEG": "image/jpeg",
+                # Phone and camera JPEGs that embed a second image (often a depth
+                # map or preview). The first frame is the photo itself.
+                "MPO": "image/jpeg",
                 "PNG": "image/png",
                 "WEBP": "image/webp",
             }
@@ -71,8 +74,9 @@ def open_image(
                 raise InvalidImageError("Image format does not match its declared type")
             if source.width * source.height > MAX_IMAGE_PIXELS:
                 raise InvalidImageError("Image exceeds the decoded pixel limit")
-            if getattr(source, "n_frames", 1) != 1:
+            if source.format != "MPO" and getattr(source, "n_frames", 1) != 1:
                 raise InvalidImageError("Animated images are not supported")
+            source.seek(0)
             source.load()
             oriented = ImageOps.exif_transpose(source)
             try:

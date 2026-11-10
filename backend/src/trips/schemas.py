@@ -1,10 +1,11 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Self
+from typing import Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.ai.utils.schemas import PackingRecommendation
 from src.trips.constants import ActivityType, BagType, DressCode, EventSetting
 
 
@@ -191,3 +192,12 @@ class TripResponse(BaseModel):
     updated_at: datetime
     bags: list[TripBagResponse] = Field(default_factory=list)
     events: list[TripEventResponse] = Field(default_factory=list)
+
+
+class PackingRecommendationResponse(BaseModel):
+    """The public outcome of one packing run; internal graph state stays private."""
+
+    status: Literal["needs_input", "complete", "partial", "failed"]
+    missing_inputs: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    result: PackingRecommendation | None = None

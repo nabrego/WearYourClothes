@@ -1,8 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.ai.agent import run_packing_agent
+from src.ai.runtime import PackingContext
 from src.auth.dependencies import CurrentUser
+from src.database import get_db
 from src.trips.dependencies import get_trips_service
 from src.trips.exceptions import (
     TripCreateError,
@@ -13,7 +17,12 @@ from src.trips.exceptions import (
     UnableToUpdateTrip,
 )
 from src.trips.models import Trip
-from src.trips.schemas import TripCreate, TripResponse, TripUpdate
+from src.trips.schemas import (
+    PackingRecommendationResponse,
+    TripCreate,
+    TripResponse,
+    TripUpdate,
+)
 from src.trips.service import TripsService
 
 trips_router = APIRouter()
@@ -94,3 +103,25 @@ async def delete_trip(
         await service.delete_trip(trip_id=trip_id, user_id=current_user.id)
     except TripDeleteError as exc:
         raise UnableToDeleteTrip() from exc
+
+
+@trips_router.post(
+    "/{trip_id}/packing-recommendation",
+    status_code=status.HTTP_200_OK,
+    response_model=PackingRecommendationResponse,
+)
+async def create_packing_recommendation(
+    trip_id: Annotated[int, Path(gt=0)],
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> PackingRecommendationResponse:
+    state = await run_packing_agent(
+        trip_id,
+        context=PackingContext(user_id=current_user.id, session=session),
+    )
+    return PackingRecommendationResponse(
+        status=state.status,
+        missing_inputs=state.missing_inputs,
+        warnings=state.warnings,
+        result=state.result,
+    )

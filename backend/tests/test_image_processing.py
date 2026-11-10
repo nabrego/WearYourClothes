@@ -377,6 +377,41 @@ class OpenImageTests(unittest.TestCase):
         with self.assertRaises(InvalidImageError):
             open_image(storage=self.storage, key="image")
 
+    def test_camera_jpeg_with_embedded_image_uses_first_frame(self):
+        with BytesIO() as buffer:
+            PILImage.new("RGB", (10, 20), "blue").save(
+                buffer,
+                format="MPO",
+                save_all=True,
+                append_images=[PILImage.new("RGB", (4, 4), "red")],
+            )
+            self.storage.download_bytes.return_value = buffer.getvalue()
+        with open_image(
+            storage=self.storage, key="image", expected_content_type="image/jpeg"
+        ) as image:
+            self.assertEqual(image.size, (10, 20))
+            red, _, blue, _ = image.getpixel((5, 5))
+            self.assertLess(red, 30)
+            self.assertGreater(blue, 220)
+        with self.assertRaises(InvalidImageError):
+            open_image(
+                storage=self.storage, key="image", expected_content_type="image/png"
+            )
+
+    def test_animated_webp_is_still_rejected(self):
+        with BytesIO() as buffer:
+            PILImage.new("RGB", (8, 8), "blue").save(
+                buffer,
+                format="WEBP",
+                save_all=True,
+                append_images=[PILImage.new("RGB", (8, 8), "red")],
+            )
+            self.storage.download_bytes.return_value = buffer.getvalue()
+        with self.assertRaises(InvalidImageError):
+            open_image(
+                storage=self.storage, key="image", expected_content_type="image/webp"
+            )
+
     def test_download_size_error_is_invalid_image(self):
         self.storage.download_bytes.side_effect = ValueError("too large")
         with self.assertRaises(InvalidImageError):

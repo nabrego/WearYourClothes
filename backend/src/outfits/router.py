@@ -22,7 +22,7 @@ outfits_router = APIRouter()
 @outfits_router.get(
     "/",
     status_code=status.HTTP_200_OK,
-    response_model=OutfitResponse,
+    response_model=list[OutfitResponse],
 )
 async def get_outfits(
     current_user: CurrentUser,
@@ -52,7 +52,7 @@ async def create_outfit(
 @outfits_router.get(
     "/{outfit_id}",
     status_code=status.HTTP_200_OK,
-    response_model=list[OutfitResponse],
+    response_model=OutfitResponse,
 )
 async def get_specific_outfit(
     current_user: CurrentUser,

@@ -1,17 +1,19 @@
 import unittest
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
+from src.ai.utils.state import PackingState
 from src.auth.dependencies import (
     get_current_session,
     get_current_user,
     require_csrf_for_unsafe_methods,
 )
 from src.config import settings
+from src.database import get_db
 from src.trips.dependencies import get_trips_service
 from src.trips.exceptions import (
     InvalidTripDates,
@@ -137,6 +139,43 @@ class TripRouterTests(unittest.TestCase):
         response = self.client.post("/api/v1/trips/", json=self.payload)
         self.assertEqual(response.status_code, 403)
         self.service.create_trip.assert_not_awaited()
+
+    def test_packing_recommendation_returns_only_public_fields(self):
+        state = PackingState(
+            trip_id=1,
+            status="needs_input",
+            missing_inputs=["bags"],
+            repair_attempts=2,
+        )
+        app.dependency_overrides[get_db] = lambda: "session"
+        with patch(
+            "src.trips.router.run_packing_agent", AsyncMock(return_value=state)
+        ) as run:
+            response = self.client.post(
+                "/api/v1/trips/1/packing-recommendation", headers=self.headers
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "status": "needs_input",
+                "missing_inputs": ["bags"],
+                "warnings": [],
+                "result": None,
+            },
+        )
+        self.assertEqual(run.await_args.args, (1,))
+        context = run.await_args.kwargs["context"]
+        self.assertEqual(context.user_id, self.user_id)
+        self.assertEqual(context.session, "session")
+
+    def test_packing_recommendation_rejects_invalid_trip_id(self):
+        with patch("src.trips.router.run_packing_agent", AsyncMock()) as run:
+            response = self.client.post(
+                "/api/v1/trips/0/packing-recommendation", headers=self.headers
+            )
+        self.assertEqual(response.status_code, 422)
+        run.assert_not_awaited()
 
     def test_authentication_is_required(self):
         app.dependency_overrides.pop(get_current_user)
