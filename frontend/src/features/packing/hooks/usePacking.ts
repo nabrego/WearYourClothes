@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { apiWrite } from '../../../lib/api'
+import { ApiError, apiGet, apiWrite } from '../../../lib/api'
 
 export interface Destination {
   id: number
@@ -19,6 +19,10 @@ export interface TripBag {
 
 export interface Trip {
   id: number
+  name: string
+  destination_name: string
+  arrival_date: string
+  departure_date: string
   bags: TripBag[]
 }
 
@@ -28,6 +32,7 @@ export interface Placement {
 }
 
 export interface PackingResponse {
+  created_at: string | null
   status: 'needs_input' | 'complete' | 'partial' | 'failed'
   missing_inputs: string[]
   warnings: string[]
@@ -64,15 +69,64 @@ export function useDestinationSearch(text: string) {
   })
 }
 
-export function useCreateTrip() {
-  return useMutation({
-    mutationFn: (body: Record<string, unknown>) => apiWrite<Trip>('POST', '/api/v1/trips/', body),
+const tripsKey = ['trips']
+const packingKey = (tripId: number) => ['packing', tripId]
+const runPackingKey = ['run-packing']
+
+export function useTrips() {
+  return useQuery({ queryKey: tripsKey, queryFn: () => apiGet<Trip[]>('/api/v1/trips/') })
+}
+
+export function useTrip(tripId: number) {
+  return useQuery({
+    queryKey: [...tripsKey, tripId],
+    queryFn: () => apiGet<Trip>(`/api/v1/trips/${tripId}`),
   })
 }
 
-export function useRunPacking() {
+/** The most recent saved packing list for a trip, or null if none has been generated. */
+export function useLatestPacking(tripId: number) {
+  return useQuery({
+    queryKey: packingKey(tripId),
+    queryFn: async () => {
+      try {
+        return await apiGet<PackingResponse>(`/api/v1/trips/${tripId}/packing-recommendation`)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null
+        throw error
+      }
+    },
+  })
+}
+
+export function useCreateTrip() {
+  const queryClient = useQueryClient()
   return useMutation({
+    mutationFn: (body: Record<string, unknown>) => apiWrite<Trip>('POST', '/api/v1/trips/', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tripsKey }),
+  })
+}
+
+/**
+ * Runs the packing agent. The result is stored in the cache from here rather than
+ * in the caller, so it still lands if the user leaves the page while it runs.
+ */
+export function useRunPacking() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationKey: runPackingKey,
     mutationFn: (tripId: number) =>
       apiWrite<PackingResponse>('POST', `/api/v1/trips/${tripId}/packing-recommendation`),
+    onSuccess: (response, tripId) => queryClient.setQueryData(packingKey(tripId), response),
   })
+}
+
+/** The latest packing run for this trip, from any page: whether it's running, and its error. */
+export function usePackingRun(tripId: number) {
+  const runs = useMutationState({
+    filters: { mutationKey: runPackingKey, predicate: (mutation) => mutation.state.variables === tripId },
+    select: (mutation) => ({ status: mutation.state.status, error: mutation.state.error }),
+  })
+  const latest = runs.at(-1)
+  return { isRunning: latest?.status === 'pending', error: latest?.status === 'error' ? latest.error : null }
 }

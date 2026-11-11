@@ -17,6 +17,8 @@ from src.database import get_db
 from src.trips.dependencies import get_trips_service
 from src.trips.exceptions import (
     InvalidTripDates,
+    PackingRecommendationNotFound,
+    PackingRecommendationSaveError,
     TripConflict,
     TripCreateError,
     TripDeleteError,
@@ -148,6 +150,9 @@ class TripRouterTests(unittest.TestCase):
             repair_attempts=2,
         )
         app.dependency_overrides[get_db] = lambda: "session"
+        self.service.save_packing_recommendation.side_effect = lambda *, data, **_: (
+            data.model_copy(update={"created_at": "2026-11-10T00:00:00Z"})
+        )
         with patch(
             "src.trips.router.run_packing_agent", AsyncMock(return_value=state)
         ) as run:
@@ -158,6 +163,7 @@ class TripRouterTests(unittest.TestCase):
         self.assertEqual(
             response.json(),
             {
+                "created_at": "2026-11-10T00:00:00Z",
                 "status": "needs_input",
                 "missing_inputs": ["bags"],
                 "warnings": [],
@@ -168,6 +174,42 @@ class TripRouterTests(unittest.TestCase):
         context = run.await_args.kwargs["context"]
         self.assertEqual(context.user_id, self.user_id)
         self.assertEqual(context.session, "session")
+        saved = self.service.save_packing_recommendation.call_args.kwargs
+        self.assertEqual(saved["trip_id"], 1)
+        self.assertEqual(saved["user_id"], self.user_id)
+        self.assertEqual(saved["data"].status, "needs_input")
+
+    def test_packing_recommendation_save_failure_is_reported(self):
+        app.dependency_overrides[get_db] = lambda: "session"
+        self.service.save_packing_recommendation.side_effect = (
+            PackingRecommendationSaveError()
+        )
+        state = PackingState(trip_id=1, status="complete")
+        with patch("src.trips.router.run_packing_agent", AsyncMock(return_value=state)):
+            response = self.client.post(
+                "/api/v1/trips/1/packing-recommendation", headers=self.headers
+            )
+        self.assertEqual(response.status_code, 500)
+
+    def test_latest_packing_recommendation_is_returned(self):
+        self.service.get_latest_packing_recommendation.return_value = {
+            "created_at": "2026-11-10T00:00:00Z",
+            "status": "complete",
+            "missing_inputs": [],
+            "warnings": ["Check the weather."],
+            "result": None,
+        }
+        response = self.client.get("/api/v1/trips/1/packing-recommendation")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["warnings"], ["Check the weather."])
+        self.service.get_latest_packing_recommendation.assert_awaited_once_with(
+            trip_id=1, user_id=self.user_id
+        )
+        self.service.get_latest_packing_recommendation.side_effect = (
+            PackingRecommendationNotFound()
+        )
+        response = self.client.get("/api/v1/trips/1/packing-recommendation")
+        self.assertEqual(response.status_code, 404)
 
     def test_packing_recommendation_rejects_invalid_trip_id(self):
         with patch("src.trips.router.run_packing_agent", AsyncMock()) as run:

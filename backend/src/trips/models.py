@@ -1,9 +1,10 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -82,6 +83,10 @@ class Trip(Base):
         back_populates="trip",
         cascade="all, delete-orphan",
     )
+    packing_recommendations: Mapped[list["TripPackingRecommendation"]] = relationship(
+        back_populates="trip",
+        cascade="all, delete-orphan",
+    )
 
     @property
     def duration_days(self) -> int:
@@ -121,3 +126,24 @@ class TripEvent(Base):
     notes: Mapped[str | None] = mapped_column(Text)
 
     trip: Mapped["Trip"] = relationship(back_populates="events")
+
+
+class TripPackingRecommendation(Base):
+    """One packing run's public outcome, kept so the user can come back to it."""
+
+    __tablename__ = "trip_packing_recommendations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    trip_id: Mapped[int] = mapped_column(
+        ForeignKey("trips.id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(20))
+    missing_inputs: Mapped[list[str]] = mapped_column(JSON, default=list)
+    warnings: Mapped[list[str]] = mapped_column(JSON, default=list)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+    trip: Mapped["Trip"] = relationship(back_populates="packing_recommendations")

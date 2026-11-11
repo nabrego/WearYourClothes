@@ -9,14 +9,16 @@ from src.auth.dependencies import CurrentUser
 from src.database import get_db
 from src.trips.dependencies import get_trips_service
 from src.trips.exceptions import (
+    PackingRecommendationSaveError,
     TripCreateError,
     TripDeleteError,
     TripUpdateError,
     UnableToCreateTrip,
     UnableToDeleteTrip,
+    UnableToSavePackingRecommendation,
     UnableToUpdateTrip,
 )
-from src.trips.models import Trip
+from src.trips.models import Trip, TripPackingRecommendation
 from src.trips.schemas import (
     PackingRecommendationResponse,
     TripCreate,
@@ -114,14 +116,37 @@ async def create_packing_recommendation(
     trip_id: Annotated[int, Path(gt=0)],
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db)],
-) -> PackingRecommendationResponse:
+    service: Annotated[TripsService, Depends(get_trips_service)],
+) -> TripPackingRecommendation:
     state = await run_packing_agent(
         trip_id,
         context=PackingContext(user_id=current_user.id, session=session),
     )
-    return PackingRecommendationResponse(
-        status=state.status,
+    outcome = PackingRecommendationResponse(
+        # The graph always ends in a final status; "running" here would be a bug.
+        status=state.status if state.status != "running" else "failed",
         missing_inputs=state.missing_inputs,
         warnings=state.warnings,
         result=state.result,
+    )
+    try:
+        return await service.save_packing_recommendation(
+            trip_id=trip_id, user_id=current_user.id, data=outcome
+        )
+    except PackingRecommendationSaveError as exc:
+        raise UnableToSavePackingRecommendation() from exc
+
+
+@trips_router.get(
+    "/{trip_id}/packing-recommendation",
+    status_code=status.HTTP_200_OK,
+    response_model=PackingRecommendationResponse,
+)
+async def get_packing_recommendation(
+    trip_id: Annotated[int, Path(gt=0)],
+    current_user: CurrentUser,
+    service: Annotated[TripsService, Depends(get_trips_service)],
+) -> TripPackingRecommendation:
+    return await service.get_latest_packing_recommendation(
+        trip_id=trip_id, user_id=current_user.id
     )

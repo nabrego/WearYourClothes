@@ -197,6 +197,9 @@ class TripResponse(BaseModel):
 class PackingRecommendationResponse(BaseModel):
     """The public outcome of one packing run; internal graph state stays private."""
 
+    model_config = ConfigDict(from_attributes=True)
+
+    created_at: datetime | None = None
     status: Literal["needs_input", "complete", "partial", "failed"]
     missing_inputs: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)

@@ -18,6 +18,26 @@ class TripNotFound(HTTPException):
         super().__init__(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
 
 
+class PackingRecommendationNotFound(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No packing list has been generated for this trip yet.",
+        )
+
+
+class PackingRecommendationSaveError(Exception):
+    """The packing recommendation could not be saved."""
+
+
+class UnableToSavePackingRecommendation(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="The packing list was generated but could not be saved. Please try again.",
+        )
+
+
 class InvalidTripDates(HTTPException):
     def __init__(self) -> None:
         super().__init__(

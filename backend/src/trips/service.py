@@ -9,14 +9,16 @@ from src.trips.exceptions import (
     InvalidTripDates,
     InvalidTripEventDates,
     InvalidTripLaundrySettings,
+    PackingRecommendationNotFound,
+    PackingRecommendationSaveError,
     TripConflict,
     TripCreateError,
     TripDeleteError,
     TripNotFound,
     TripUpdateError,
 )
-from src.trips.models import Trip, TripBag, TripEvent
-from src.trips.schemas import TripCreate, TripUpdate
+from src.trips.models import Trip, TripBag, TripEvent, TripPackingRecommendation
+from src.trips.schemas import PackingRecommendationResponse, TripCreate, TripUpdate
 
 
 class TripsService:
@@ -125,3 +127,40 @@ class TripsService:
         except SQLAlchemyError as exc:
             await self.session.rollback()
             raise TripDeleteError() from exc
+
+    async def save_packing_recommendation(
+        self,
+        *,
+        trip_id: int,
+        user_id: UUID,
+        data: PackingRecommendationResponse,
+    ) -> TripPackingRecommendation:
+        await self.get_trip(trip_id=trip_id, user_id=user_id)
+        record = TripPackingRecommendation(
+            trip_id=trip_id,
+            **data.model_dump(mode="json", exclude={"created_at"}),
+        )
+        try:
+            self.session.add(record)
+            await self.session.commit()
+        except SQLAlchemyError as exc:
+            await self.session.rollback()
+            raise PackingRecommendationSaveError() from exc
+        return record
+
+    async def get_latest_packing_recommendation(
+        self, *, trip_id: int, user_id: UUID
+    ) -> TripPackingRecommendation:
+        await self.get_trip(trip_id=trip_id, user_id=user_id)
+        record = await self.session.scalar(
+            select(TripPackingRecommendation)
+            .where(TripPackingRecommendation.trip_id == trip_id)
+            .order_by(
+                TripPackingRecommendation.created_at.desc(),
+                TripPackingRecommendation.id.desc(),
+            )
+            .limit(1)
+        )
+        if record is None:
+            raise PackingRecommendationNotFound()
+        return record

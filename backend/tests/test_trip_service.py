@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from src.ai.utils.schemas import PackingRecommendation
 from src.auth import models as auth_models  # noqa: F401
 from src.calendar_entries import models as calendar_models  # noqa: F401
 from src.clothing_items import models as clothing_models  # noqa: F401
@@ -18,14 +19,21 @@ from src.trips.exceptions import (
     InvalidTripDates,
     InvalidTripEventDates,
     InvalidTripLaundrySettings,
+    PackingRecommendationNotFound,
+    PackingRecommendationSaveError,
     TripConflict,
     TripCreateError,
     TripDeleteError,
     TripNotFound,
     TripUpdateError,
 )
-from src.trips.models import Trip, TripBag, TripEvent
-from src.trips.schemas import TripCreate, TripResponse, TripUpdate
+from src.trips.models import Trip, TripBag, TripEvent, TripPackingRecommendation
+from src.trips.schemas import (
+    PackingRecommendationResponse,
+    TripCreate,
+    TripResponse,
+    TripUpdate,
+)
 from src.trips.service import TripsService
 from src.users.models import User
 
@@ -199,3 +207,82 @@ class TripServiceTests(unittest.IsolatedAsyncioTestCase):
             await self.service.delete_trip(trip_id=trip_id, user_id=self.user_id)
         self.session.rollback.assert_awaited_once()
         self.assertIsNotNone(self.db.get(Trip, trip_id))
+
+    def packing_outcome(
+        self, trip_id: int, warning: str
+    ) -> PackingRecommendationResponse:
+        return PackingRecommendationResponse(
+            status="partial",
+            warnings=[warning],
+            result=PackingRecommendation(
+                trip_id=trip_id,
+                items=[],
+                essentials=[],
+                unmet_requirements=[],
+                assumptions=["No laundry."],
+                warnings=[warning],
+            ),
+        )
+
+    async def test_packing_recommendations_are_saved_and_latest_is_returned(self):
+        trip = await self.create()
+        with self.assertRaises(PackingRecommendationNotFound):
+            await self.service.get_latest_packing_recommendation(
+                trip_id=trip.id, user_id=self.user_id
+            )
+        for warning in ("First run.", "Second run."):
+            await self.service.save_packing_recommendation(
+                trip_id=trip.id,
+                user_id=self.user_id,
+                data=self.packing_outcome(trip.id, warning),
+            )
+        latest = await self.service.get_latest_packing_recommendation(
+            trip_id=trip.id, user_id=self.user_id
+        )
+        self.assertEqual(latest.warnings, ["Second run."])
+        response = PackingRecommendationResponse.model_validate(latest)
+        self.assertEqual(response.status, "partial")
+        self.assertIsNotNone(response.result)
+        self.assertEqual(response.result.assumptions, ["No laundry."])
+
+    async def test_packing_recommendations_are_owned(self):
+        trip = await self.create()
+        await self.service.save_packing_recommendation(
+            trip_id=trip.id,
+            user_id=self.user_id,
+            data=self.packing_outcome(trip.id, "Mine."),
+        )
+        with self.assertRaises(TripNotFound):
+            await self.service.get_latest_packing_recommendation(
+                trip_id=trip.id, user_id=self.other_id
+            )
+        with self.assertRaises(TripNotFound):
+            await self.service.save_packing_recommendation(
+                trip_id=trip.id,
+                user_id=self.other_id,
+                data=self.packing_outcome(trip.id, "Not mine."),
+            )
+        self.assertEqual(
+            len(self.db.scalars(select(TripPackingRecommendation)).all()), 1
+        )
+
+    async def test_deleting_a_trip_removes_its_packing_recommendations(self):
+        trip = await self.create()
+        await self.service.save_packing_recommendation(
+            trip_id=trip.id,
+            user_id=self.user_id,
+            data=self.packing_outcome(trip.id, "Gone soon."),
+        )
+        await self.service.delete_trip(trip_id=trip.id, user_id=self.user_id)
+        self.assertIsNone(self.db.scalar(select(TripPackingRecommendation)))
+
+    async def test_packing_recommendation_save_error_rolls_back(self):
+        trip = await self.create()
+        self.session.commit.side_effect = SQLAlchemyError("database failure")
+        with self.assertRaises(PackingRecommendationSaveError):
+            await self.service.save_packing_recommendation(
+                trip_id=trip.id,
+                user_id=self.user_id,
+                data=self.packing_outcome(trip.id, "Lost."),
+            )
+        self.session.rollback.assert_awaited_once()

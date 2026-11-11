@@ -483,6 +483,34 @@ legend {
 }
 
 /* Packing and dashboard */
+.trip-list {
+  display: grid;
+  max-width: 720px;
+}
+
+.trip-list a {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--dark);
+  text-decoration: none;
+}
+
+.trip-list a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.trip-list strong {
+  font-weight: 500;
+}
+
+.back-link {
+  display: inline-block;
+  color: var(--mid);
+  margin-bottom: 12px;
+}
+
 .stack {
   display: grid;
   gap: 40px;
