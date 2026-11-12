@@ -48,7 +48,10 @@ class ClothingType(str, enum.Enum):
     SANDALS = "sandals"
     SNEAKERS = "sneakers"
     HEELS = "heels"
-    BOOTS = "boots"
+    CASUAL_BOOTS = "casual_boots"
+    HIKING_BOOTS = "hiking_boots"
+    WINTER_BOOTS = "winter_boots"
+    RAIN_BOOTS = "rain_boots"
     LOAFERS = "loafers"
     OXFORD_SHOES = "oxford_shoes"
     HIKING_SHOES = "hiking_shoes"
@@ -101,7 +104,10 @@ TYPE_CATEGORY: dict[ClothingType, ClothingCategory] = {
     ClothingType.SANDALS: ClothingCategory.FOOTWEAR,
     ClothingType.SNEAKERS: ClothingCategory.FOOTWEAR,
     ClothingType.HEELS: ClothingCategory.FOOTWEAR,
-    ClothingType.BOOTS: ClothingCategory.FOOTWEAR,
+    ClothingType.CASUAL_BOOTS: ClothingCategory.FOOTWEAR,
+    ClothingType.HIKING_BOOTS: ClothingCategory.FOOTWEAR,
+    ClothingType.WINTER_BOOTS: ClothingCategory.FOOTWEAR,
+    ClothingType.RAIN_BOOTS: ClothingCategory.FOOTWEAR,
     ClothingType.LOAFERS: ClothingCategory.FOOTWEAR,
     ClothingType.OXFORD_SHOES: ClothingCategory.FOOTWEAR,
     ClothingType.HIKING_SHOES: ClothingCategory.FOOTWEAR,

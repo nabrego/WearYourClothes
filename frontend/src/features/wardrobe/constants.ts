@@ -5,7 +5,7 @@ export const TYPES_BY_CATEGORY: Record<string, string[]> = {
   bottom: ['jeans', 'trousers', 'cargo_pants', 'shorts', 'sweatpants', 'skirt'],
   outerwear: ['jacket', 'puffer_jacket', 'rain_jacket', 'coat', 'blazer', 'hoodie', 'vest'],
   dresses: ['dress', 'cocktail_dress', 'sundress', 'sweater_dress'],
-  footwear: ['sandals', 'sneakers', 'heels', 'boots', 'loafers', 'oxford_shoes', 'hiking_shoes'],
+  footwear: ['sandals', 'sneakers', 'heels', 'casual_boots', 'hiking_boots', 'winter_boots', 'rain_boots', 'loafers', 'oxford_shoes', 'hiking_shoes'],
   accessory: ['belt', 'hat', 'baseball_cap', 'sunhat', 'beanie', 'scarf', 'gloves', 'tie', 'bow_tie', 'sunglasses', 'glasses', 'watch', 'bracelet', 'necklace', 'earrings', 'ring'],
 }
 

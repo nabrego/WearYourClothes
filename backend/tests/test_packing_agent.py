@@ -29,7 +29,7 @@ from src.ai.utils.schemas import (
 from src.ai.utils.snapshots import TripSnapshot, WardrobeItemSnapshot
 from src.ai.utils.state import PackingState
 from src.ai.validation import check_packing_draft
-from src.ai.weather import get_weather
+from src.ai.weather import ARCHIVE_LAG_DAYS, _sample_dates, get_weather
 from src.clothing_items.constants import ClothingStatus
 from src.trips.exceptions import TripNotFound
 
@@ -157,6 +157,37 @@ def weather_payload(start=date(2026, 11, 6), count=3):
     }
 
 
+def archive_payload(
+    start, end, low=2, high=8, wet=lambda day: day.toordinal() % 2 == 0
+):
+    days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+    return {
+        "daily": {
+            "time": [day.isoformat() for day in days],
+            "temperature_2m_min": [low] * len(days),
+            "temperature_2m_max": [high] * len(days),
+            "precipitation_sum": [3.0 if wet(day) else 0.0 for day in days],
+            "wind_speed_10m_max": [12] * len(days),
+        }
+    }
+
+
+def archive_response(request, **changes):
+    params = request.url.params
+    return httpx.Response(
+        200,
+        json=archive_payload(
+            date.fromisoformat(params["start_date"]),
+            date.fromisoformat(params["end_date"]),
+            **changes,
+        ),
+    )
+
+
+def is_archive(request):
+    return request.url.host == "archive-api.open-meteo.com"
+
+
 class PackingRulesTests(unittest.TestCase):
     def test_daily_tops_and_laundry(self):
         state = planning_state()
@@ -270,6 +301,76 @@ class PackingRulesTests(unittest.TestCase):
         self.assertEqual(requirements["event_7_outfit"].eligible_item_ids, [])
         self.assertTrue(result["warnings"])
 
+    def hiking_requirements(self, low, clothes=None, event_date=date(2026, 11, 7)):
+        hike = SimpleNamespace(
+            id=9,
+            name="Ridge hike",
+            event_date=event_date,
+            activity_type="hiking",
+            dress_code=None,
+            setting="outdoor",
+            notes=None,
+        )
+        trip = TripSnapshot.model_validate(trip_record(events=[hike]))
+        state = PackingState(
+            trip_id=1,
+            trip=trip,
+            wardrobe=clothes
+            or [
+                *wardrobe(),
+                item(6, "footwear", "hiking_shoes", warmth_level="light"),
+                item(7, "footwear", "casual_boots", warmth_level="medium"),
+            ],
+            weather=weather(trip),
+        )
+        lows = low if isinstance(low, list) else [low] * len(state.weather.daily)
+        for day, day_low in zip(state.weather.daily, lows, strict=True):
+            day.temperature_min_c = day_low
+        result = build_requirements_node(state)
+        return {r.id: r for r in result["requirements"].requirements}
+
+    def test_casual_boots_do_not_count_for_a_hike(self):
+        requirements = self.hiking_requirements(low=12)
+        self.assertEqual(requirements["event_9_footwear"].eligible_item_ids, [6])
+        self.assertIn(7, requirements["everyday_footwear"].eligible_item_ids)
+        self.assertNotIn("event_9_warm_footwear", requirements)
+
+    def test_cold_hike_asks_for_insulated_hiking_footwear(self):
+        requirements = self.hiking_requirements(low=-3)
+        # Light trail shoes still cover the hike, but warmth is a separate shortage.
+        self.assertEqual(requirements["event_9_footwear"].eligible_item_ids, [6])
+        warm = requirements["event_9_warm_footwear"]
+        self.assertEqual(warm.eligible_item_ids, [])
+        self.assertIn("-3°C", warm.description)
+
+        owned = [
+            *wardrobe(),
+            item(6, "footwear", "hiking_shoes", warmth_level="light"),
+            item(8, "footwear", "hiking_boots", warmth_level="heavy"),
+            item(9, "footwear", "winter_boots", warmth_level="heavy"),
+        ]
+        requirements = self.hiking_requirements(low=-3, clothes=owned)
+        self.assertEqual(requirements["event_9_warm_footwear"].eligible_item_ids, [8])
+
+    def test_hike_warmth_uses_the_hike_day_when_dated(self):
+        # Cold on 6 November only; the hike is on the mild 7th.
+        lows = [-3, 12, 12]
+        self.assertNotIn("event_9_warm_footwear", self.hiking_requirements(low=lows))
+        undated = self.hiking_requirements(low=lows, event_date=None)
+        self.assertIn("event_9_warm_footwear", undated)
+
+    def test_typical_weather_drives_requirements_and_is_disclosed(self):
+        state = planning_state()
+        for day in state.weather.daily:
+            day.source_kind = "seasonal_estimate"
+            day.temperature_min_c = -4
+        result = build_requirements_node(state)
+        requirements = {r.id for r in result["requirements"].requirements}
+        self.assertIn("cold_layer", requirements)
+        self.assertTrue(
+            any("typical conditions" in note for note in result["assumptions"])
+        )
+
     def test_no_dialogue_for_missing_inputs(self):
         state = planning_state(trip=TripSnapshot.model_validate(trip_record(bags=[])))
         result = validate_inputs_node(state)
@@ -304,15 +405,79 @@ class WeatherTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(requests[0].url.params["temperature_unit"], "celsius")
         self.assertEqual(requests[0].url.params["timezone"], "America/Los_Angeles")
 
-    async def test_far_future_makes_no_http_request(self):
-        handler = unittest.mock.Mock(side_effect=AssertionError("Unexpected request"))
+    async def test_far_future_uses_typical_weather_from_the_archive(self):
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            self.assertTrue(is_archive(request), "No forecast exists for these dates")
+            return archive_response(request)
+
         trip = TripSnapshot.model_validate(
             trip_record(arrival_date=date(2027, 1, 1), departure_date=date(2027, 1, 3))
         )
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             result = await get_weather(trip, NOW, client)
-        self.assertEqual(len(result.missing_dates), 3)
-        handler.assert_not_called()
+
+        self.assertEqual(len(requests), 1)
+        params = requests[0].url.params
+        self.assertNotIn("precipitation_probability_max", params["daily"])
+        self.assertEqual(params["start_date"], "2016-12-29")
+        self.assertEqual(params["end_date"], "2026-01-06")
+        self.assertEqual(result.missing_dates, [])
+        self.assertEqual(result.warnings, [])
+        self.assertEqual(len(result.daily), 3)
+        for day in result.daily:
+            self.assertEqual(day.source_kind, "seasonal_estimate")
+            self.assertEqual((day.temperature_min_c, day.temperature_max_c), (2, 8))
+            self.assertEqual(
+                day.precipitation_mm,
+                round(3.0 * day.precipitation_probability_percent / 100, 1),
+            )
+            self.assertTrue(40 <= day.precipitation_probability_percent <= 60)
+
+    async def test_wet_history_raises_rain_probability(self):
+        trip = TripSnapshot.model_validate(
+            trip_record(
+                arrival_date=date(2027, 1, 1),
+                departure_date=date(2027, 1, 1),
+                duration_days=1,
+            )
+        )
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: archive_response(request, wet=lambda day: True)
+            )
+        ) as client:
+            result = await get_weather(trip, NOW, client)
+        self.assertEqual(result.daily[0].precipitation_probability_percent, 100)
+
+    async def test_typical_weather_failure_leaves_dates_missing(self):
+        trip = TripSnapshot.model_validate(
+            trip_record(arrival_date=date(2027, 1, 1), departure_date=date(2027, 1, 3))
+        )
+        for response in (
+            httpx.Response(400, json={"reason": "bad request"}),
+            httpx.Response(200, json={"error": True, "reason": "overloaded"}),
+            httpx.Response(
+                200, json=archive_payload(date(2026, 1, 1), date(2026, 1, 5))
+            ),
+        ):
+            with self.subTest(status=response.status_code):
+                async with httpx.AsyncClient(
+                    transport=httpx.MockTransport(lambda request, r=response: r)
+                ) as client:
+                    result = await get_weather(trip, NOW, client)
+                self.assertEqual(len(result.missing_dates), 3)
+                self.assertEqual(result.daily, [])
+                self.assertTrue(result.warnings)
+
+    def test_samples_skip_unpublished_dates_and_leap_days(self):
+        latest = NOW.date() - timedelta(days=ARCHIVE_LAG_DAYS)
+        samples = _sample_dates(date(2028, 2, 29), latest)
+        self.assertTrue(samples)
+        self.assertTrue(all(sample <= latest for sample in samples))
+        self.assertIn(date(2026, 2, 28), samples)
 
     async def test_partial_forecast_does_not_invent_missing_dates(self):
         trip = TripSnapshot.model_validate(
@@ -320,13 +485,20 @@ class WeatherTests(unittest.IsolatedAsyncioTestCase):
         )
 
         def handler(request):
+            if is_archive(request):
+                return archive_response(request)
             self.assertEqual(request.url.params["end_date"], "2026-11-21")
             return httpx.Response(200, json=weather_payload(count=16))
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             result = await get_weather(trip, NOW, client)
-        self.assertEqual(len(result.daily), 16)
-        self.assertEqual(len(result.missing_dates), 4)
+        kinds = [day.source_kind for day in result.daily]
+        self.assertEqual(kinds.count("forecast"), 16)
+        self.assertEqual(kinds.count("seasonal_estimate"), 4)
+        self.assertEqual(result.missing_dates, [])
+        self.assertEqual(
+            [day.date for day in result.daily], sorted(day.date for day in result.daily)
+        )
 
     async def test_transient_error_retries_and_bad_payload_degrades(self):
         for status, payload in (
@@ -337,6 +509,8 @@ class WeatherTests(unittest.IsolatedAsyncioTestCase):
             calls = []
 
             def handler(request, calls=calls, status=status, payload=payload):
+                if is_archive(request):
+                    return httpx.Response(400, json={"reason": "unavailable"})
                 calls.append(request)
                 return httpx.Response(status, json=payload)
 
@@ -401,8 +575,14 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         self.model_calls = []
         self.http_calls = []
 
+        self.archive_available = False
+
         def handler(request):
             self.http_calls.append(request)
+            if is_archive(request):
+                if not self.archive_available:
+                    return httpx.Response(400, json={"reason": "unavailable"})
+                return archive_response(request, low=18, high=22, wet=lambda day: False)
             return httpx.Response(200, json=weather_payload())
 
         self.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -551,7 +731,20 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         state = await self.run_graph()
         self.assertEqual(state.status, "partial")
         self.assertEqual(len(state.result.weather_missing_dates), 3)
-        self.assertEqual(self.http_calls, [])
+        self.assertTrue(all(is_archive(request) for request in self.http_calls))
+
+    async def test_far_future_trip_completes_with_typical_weather(self):
+        self.archive_available = True
+        self.get_trip.return_value = trip_record(
+            arrival_date=date(2027, 1, 1), departure_date=date(2027, 1, 3)
+        )
+        self.set_model([valid_draft()])
+        state = await self.run_graph()
+        self.assertEqual(state.status, "complete")
+        self.assertEqual(state.result.weather_missing_dates, [])
+        self.assertTrue(
+            any("typical conditions" in note for note in state.result.assumptions)
+        )
 
 
 class StructuredOutputTests(unittest.IsolatedAsyncioTestCase):

@@ -25,8 +25,10 @@ is unconfirmed. Place all essentials in bags. Additional necessary essentials
 may be listed without requirement IDs, clearly as suggestions to confirm.
 Assign garments to existing bags or one reasonable travel outfit. Do not leave
 placements unassigned. Avoid redundant clothing beyond the stated requirements.
-Explain selections briefly using supplied facts. Do not invent weather on missing
-dates, garment features, airline rules, exact bag capacity, or exact dress-code
+Explain selections briefly using supplied facts. Weather days marked
+seasonal_estimate are typical conditions from past years, not forecasts: plan for
+them, and call them typical or expected weather rather than a forecast. Do not
+invent weather on missing dates, garment features, airline rules, exact bag capacity, or exact dress-code
 compliance beyond the recorded metadata. Never claim a bag will fit or meet a
 weight limit. Explanations are user-facing justifications, not hidden reasoning.
 """

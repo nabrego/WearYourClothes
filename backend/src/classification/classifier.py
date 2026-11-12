@@ -8,6 +8,15 @@ from src.clothing_items.constants import ClothingType
 # this model, and it passes an argument that transformers 5 no longer accepts.
 MODEL_NAME = "patrickjohncyh/fashion-clip"
 
+# Types whose plain name reads poorly, or is too vague to tell apart from its
+# neighbours, get a more descriptive phrase for the zero-shot labels.
+LABEL_PHRASES = {
+    ClothingType.CASUAL_BOOTS: "casual ankle boots, such as chelsea or western boots",
+    ClothingType.HIKING_BOOTS: "hiking boots with a lugged trail sole",
+    ClothingType.WINTER_BOOTS: "insulated winter snow boots",
+    ClothingType.RAIN_BOOTS: "rubber rain boots",
+}
+
 
 def _features(output: torch.Tensor | object) -> torch.Tensor:
     # transformers 5 can return a model output object instead of a bare tensor.
@@ -29,7 +38,7 @@ class FashionClassifier:
         self.image_processor = CLIPImageProcessorPil.from_pretrained(MODEL_NAME)
         self.classes = list(ClothingType)
         labels_prompt = [
-            f"a photo of a {member.value.replace('_', ' ')}."
+            f"a photo of {LABEL_PHRASES.get(member, 'a ' + member.value.replace('_', ' '))}."
             for member in self.classes
         ]
 

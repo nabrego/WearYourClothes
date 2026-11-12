@@ -7,6 +7,7 @@ from src.ai.policy import (
     EVERYDAY_DRESSES,
     EVERYDAY_TOPS,
     FORMALITY_BY_DRESS_CODE,
+    HIKING_FOOTWEAR,
     POLICY,
     WALKING_SHOES,
 )
@@ -104,6 +105,18 @@ def build_requirements_node(state: PackingState):
     )
 
     days = state.weather.daily
+    lows_by_date = {
+        day.date: day.temperature_min_c
+        for day in days
+        if day.temperature_min_c is not None
+    }
+    estimated = [day.date for day in days if day.source_kind == "seasonal_estimate"]
+    if estimated:
+        assumptions.append(
+            f"Weather for {len(estimated)} of {trip.duration_days} trip days is beyond the forecast "
+            "window, so it uses typical conditions observed at the destination on those dates "
+            "in recent years. Check the forecast again closer to the trip."
+        )
     lows = [day.temperature_min_c for day in days if day.temperature_min_c is not None]
     highs = [day.temperature_max_c for day in days if day.temperature_max_c is not None]
     windy = any(
@@ -224,7 +237,7 @@ def build_requirements_node(state: PackingState):
             predicate=lambda item, ids=candidate_ids: item.id in ids,
         )
         if event.activity_type == A.HIKING:
-            shoe_types = {T.HIKING_SHOES, T.BOOTS}
+            shoe_types = HIKING_FOOTWEAR
             add(
                 f"event_{event.id}_gear",
                 "Basic day-hike essentials; verify activity-specific equipment",
@@ -232,6 +245,26 @@ def build_requirements_node(state: PackingState):
                 event_ids=[event.id],
                 untracked=True,
             )
+            # On a dated hike, use that day's low; otherwise the coldest trip day.
+            event_low = (
+                lows_by_date.get(event.event_date)
+                if event.event_date is not None
+                else min(lows_by_date.values(), default=None)
+            )
+            if event_low is not None and event_low < POLICY.heavy_layer_below_c:
+                # Separate from the hiking-footwear requirement, so light trail shoes
+                # still get packed while the missing warmth is reported as a shortage.
+                add(
+                    f"event_{event.id}_warm_footwear",
+                    f"Insulated hiking footwear for {event.name}, with an expected "
+                    f"low of {event_low:.0f}°C; consider getting a warm pair if none is owned",
+                    "footwear",
+                    event_ids=[event.id],
+                    predicate=lambda item: (
+                        item.clothing_type in HIKING_FOOTWEAR
+                        and item.warmth_level in {W.MEDIUM, W.HEAVY}
+                    ),
+                )
         elif event.activity_type == A.WORKOUT:
             shoe_types = {T.SNEAKERS}
         elif formalities and F.CASUAL not in formalities:
