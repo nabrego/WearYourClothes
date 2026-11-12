@@ -1,6 +1,6 @@
 {
   "case_id": 2,
-  "description": "Synthetic seven-day mild-weather trip with laundry every three days. The same three tops and one bottom suffice between washes. Expect three underwear units and three pairs of socks, not seven; one sleepwear set.",
+  "description": "Synthetic seven-day mild-weather trip with laundry every three days. The same three tops and two bottoms suffice between washes, plus two pairs of everyday shoes for six nights. Expect three underwear units and three pairs of socks, not seven; one sleepwear set.",
   "inputs": {
     "trip": {
       "id": 2,
@@ -59,6 +59,22 @@
       {
         "id": 105,
         "name": "White walking sneakers",
+        "category": "footwear",
+        "clothing_type": "sneakers",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 106,
+        "name": "Khaki chinos",
+        "category": "bottom",
+        "clothing_type": "trousers",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 107,
+        "name": "Canvas sneakers",
         "category": "footwear",
         "clothing_type": "sneakers",
         "warmth_level": "light",

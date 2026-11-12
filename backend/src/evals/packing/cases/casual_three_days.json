@@ -1,6 +1,6 @@
 {
   "case_id": 1,
-  "description": "Synthetic mild-weather three-day trip without laundry. Three fresh tops, one bottom worn three times, and sneakers can fully cover the trip. Expect three underwear units, three pairs of socks, and one sleepwear set.",
+  "description": "Synthetic mild-weather three-day trip without laundry. Three fresh tops, two bottoms (one per 2.5 days), and sneakers can fully cover the trip. Expect three underwear units, three pairs of socks, and one sleepwear set.",
   "inputs": {
     "trip": {
       "id": 1,
@@ -61,6 +61,14 @@
         "name": "White walking sneakers",
         "category": "footwear",
         "clothing_type": "sneakers",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 106,
+        "name": "Khaki chinos",
+        "category": "bottom",
+        "clothing_type": "trousers",
         "warmth_level": "light",
         "formality": "casual"
       }

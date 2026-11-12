@@ -31,8 +31,8 @@ def build_requirements_node(state: PackingState):
     interval = trip.duration_days
     assumptions = [
         "Arrival and departure both count as clothing days; the travel outfit is included once.",
-        f"Prefer one fresh everyday top or dress per day; bottoms may be worn {POLICY.bottom_wears} times.",
-        "Socks and underwear are changed daily; one sleepwear set and everyday footwear option are planned.",
+        f"Prefer one fresh everyday top or dress per day; plan one bottom per {POLICY.bottom_wears:g} clothing days.",
+        "Socks and underwear are changed daily, and one sleepwear set is planned.",
         "Event clothing can also cover everyday needs when its metadata is suitable.",
     ]
     if trip.laundry_available and trip.laundry_interval_days:
@@ -97,10 +97,24 @@ def build_requirements_node(state: PackingState):
             quantity=1 if category == "sleepwear" else interval,
             untracked=True,
         )
+    nights = trip.duration_days - 1
+    shoe_pairs = (
+        1 if nights <= POLICY.short_trip_max_nights else POLICY.long_trip_shoe_pairs
+    )
+    assumptions.append(
+        f"{shoe_pairs} pair{'s' if shoe_pairs > 1 else ''} of everyday shoes for "
+        f"{nights} night{'s' if nights != 1 else ''}"
+        + (
+            ", so pairs can rest and one can dry; one pair is worn while traveling."
+            if shoe_pairs > 1
+            else "; the pair is worn while traveling."
+        )
+    )
     add(
         "everyday_footwear",
-        "One everyday footwear option",
+        "Everyday shoes" if shoe_pairs > 1 else "One pair of everyday shoes",
         "footwear",
+        shoe_pairs,
         predicate=lambda item: item.clothing_type in WALKING_SHOES,
     )
 

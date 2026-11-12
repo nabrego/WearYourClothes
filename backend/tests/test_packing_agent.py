@@ -28,7 +28,7 @@ from src.ai.utils.schemas import (
 )
 from src.ai.utils.snapshots import TripSnapshot, WardrobeItemSnapshot
 from src.ai.utils.state import PackingState
-from src.ai.validation import check_packing_draft
+from src.ai.validation import check_packing_draft, coverage_count
 from src.ai.weather import ARCHIVE_LAG_DAYS, _sample_dates, get_weather
 from src.clothing_items.constants import ClothingStatus
 from src.trips.exceptions import TripNotFound
@@ -78,6 +78,7 @@ def wardrobe():
         item(2),
         item(3),
         item(4, "bottom", "jeans"),
+        item(10, "bottom", "trousers"),
         item(5, "footwear", "sneakers"),
     ]
 
@@ -120,13 +121,16 @@ def valid_draft():
         items=[
             PackedClothingItem(
                 item_id=id,
-                placement=ItemPlacement(kind="bag", bag_id=2),
+                # The only pair of shoes is worn while traveling.
+                placement=ItemPlacement(kind="worn")
+                if id == 5
+                else ItemPlacement(kind="bag", bag_id=2),
                 requirement_ids=[
                     "everyday_outfits" if id != 5 else "everyday_footwear"
                 ],
                 explanation="For everyday wear",
             )
-            for id in range(1, 6)
+            for id in (1, 2, 3, 4, 10, 5)
         ],
         essentials=[
             UntrackedEssential(
@@ -203,6 +207,46 @@ class PackingRulesTests(unittest.TestCase):
         self.assertEqual(by_id["socks"].quantity, 2)
         self.assertEqual(by_id["sleepwear"].quantity, 1)
 
+    def test_one_bottom_per_two_and_a_half_days(self):
+        requirement = planning_state().requirements.requirements[0]
+        tops = [item(i) for i in range(1, 11)]
+        for days, bottoms_needed in ((3, 2), (5, 2), (7, 3), (10, 4)):
+            requirement.quantity = days
+            for bottoms in (bottoms_needed - 1, bottoms_needed):
+                clothes = tops + [
+                    item(20 + i, "bottom", "jeans") for i in range(bottoms)
+                ]
+                with self.subTest(days=days, bottoms=bottoms):
+                    self.assertEqual(
+                        coverage_count(requirement, clothes) >= days,
+                        bottoms == bottoms_needed,
+                    )
+
+    def test_two_pairs_of_shoes_after_three_nights(self):
+        for last_day, nights, pairs in ((9, 3, 1), (10, 4, 2), (6, 0, 1)):
+            trip = TripSnapshot.model_validate(
+                trip_record(
+                    departure_date=date(2026, 11, last_day),
+                    duration_days=nights + 1,
+                )
+            )
+            by_id = {
+                r.id: r for r in planning_state(trip=trip).requirements.requirements
+            }
+            with self.subTest(nights=nights):
+                self.assertEqual(by_id["everyday_footwear"].quantity, pairs)
+
+    def test_travel_outfit_must_include_shoes(self):
+        draft = valid_draft()
+        draft.items[-1].placement = ItemPlacement(kind="bag", bag_id=2)
+        report = check_packing_draft(planning_state(), draft)
+        self.assertIn("travel_footwear_missing", {i.code for i in report.issues})
+        self.assertFalse(report.is_valid)
+        no_shoes = valid_draft()
+        no_shoes.items = no_shoes.items[:-1]
+        codes = {i.code for i in check_packing_draft(planning_state(), no_shoes).issues}
+        self.assertNotIn("travel_footwear_missing", codes)
+
     def test_unknown_or_unscheduled_laundry_does_not_reduce(self):
         for available in (None, False, True):
             state = planning_state(
@@ -218,13 +262,17 @@ class PackingRulesTests(unittest.TestCase):
         ]
         state = planning_state(clothes=clothes)
         draft = valid_draft()
-        draft.items = [selection for selection in draft.items if selection.item_id != 4]
+        draft.items = [
+            selection for selection in draft.items if selection.item_id not in (4, 10)
+        ]
         self.assertTrue(check_packing_draft(state, draft).is_valid)
 
     def test_tops_without_bottoms_do_not_count_as_outfits(self):
         state = planning_state()
         draft = valid_draft()
-        draft.items = [selection for selection in draft.items if selection.item_id != 4]
+        draft.items = [
+            selection for selection in draft.items if selection.item_id not in (4, 10)
+        ]
         report = check_packing_draft(state, draft)
         self.assertIn("missing_coverage", {issue.code for issue in report.issues})
         self.assertFalse(report.is_valid)
@@ -660,7 +708,7 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
             context=self.context,
         )
         self.assertEqual(output["repair_attempts"], 0)
-        self.assertEqual(len(output["wardrobe"]), 5)
+        self.assertEqual(len(output["wardrobe"]), len(wardrobe()))
 
     async def test_inactive_clothes_are_filtered_and_shortage_is_partial(self):
         self.get_items.return_value[1].status = ClothingStatus.RETIRED
@@ -674,7 +722,7 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             state.result.unmet_requirements[0].requirement_id, "everyday_outfits"
         )
-        self.assertEqual(len(state.wardrobe), 3)
+        self.assertEqual(len(state.wardrobe), len(wardrobe()) - 2)
 
     async def test_repair_receives_findings_and_replaces_draft(self):
         invalid = valid_draft()
@@ -683,7 +731,7 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         state = await self.run_graph()
         self.assertEqual(state.status, "complete")
         self.assertEqual(state.repair_attempts, 1)
-        self.assertEqual(len(state.draft.items), 5)
+        self.assertEqual(len(state.draft.items), len(valid_draft().items))
         repair_payload = json.loads(self.model_calls[1][-1].content)
         self.assertIn(
             "unknown_item",

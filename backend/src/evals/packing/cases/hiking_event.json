@@ -97,6 +97,14 @@
         "clothing_type": "hiking_shoes",
         "warmth_level": "light",
         "formality": "athletic"
+      },
+      {
+        "id": 208,
+        "name": "Khaki chinos",
+        "category": "bottom",
+        "clothing_type": "trousers",
+        "warmth_level": "light",
+        "formality": "casual"
       }
     ],
     "weather": {

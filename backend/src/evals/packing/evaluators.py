@@ -1,4 +1,7 @@
 from collections import Counter
+from math import floor
+
+from src.ai.policy import POLICY
 
 
 def _feedback(key, score, comment):
@@ -106,7 +109,10 @@ def clothing_coverage(inputs: dict, outputs: dict, reference_outputs: dict) -> d
             or (category == "dresses" and kind in dresses)
         ):
             counts[category] += 1
-    days = min(counts["top"], counts["bottom"] * 3) + counts["dresses"]
+    days = floor(
+        min(counts["top"] * POLICY.top_wears, counts["bottom"] * POLICY.bottom_wears)
+        + counts["dresses"] * POLICY.dress_wears
+    )
     return _feedback(
         key,
         min(days / target, 1.0),

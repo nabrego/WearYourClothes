@@ -10,8 +10,12 @@ from src.trips.constants import DressCode
 @dataclass(frozen=True)
 class PackingPolicy:
     top_wears: int = 1
-    bottom_wears: int = 3
+    # One bottom per 2.5 clothing days: bottoms needed = days / 2.5, rounded up.
+    bottom_wears: float = 2.5
     dress_wears: int = 1
+    # Trips up to this many nights need one pair of everyday shoes; longer, two.
+    short_trip_max_nights: int = 3
+    long_trip_shoe_pairs: int = 2
     layer_below_c: float = 15
     heavy_layer_below_c: float = 5
     rain_probability_percent: float = 40

@@ -1,6 +1,7 @@
 """Deterministic packing checks; model-written coverage claims are never trusted alone."""
 
 from collections import Counter
+from math import floor
 
 from src.ai.policy import POLICY
 from src.ai.utils.schemas import (
@@ -19,7 +20,8 @@ def coverage_count(
 ) -> int:
     counts = Counter(item.category for item in items)
     if requirement.coverage == "everyday_outfits":
-        return (
+        # Round down: a fraction of a clothing day doesn't cover a day.
+        return floor(
             min(
                 counts[C.TOP] * POLICY.top_wears, counts[C.BOTTOM] * POLICY.bottom_wears
             )
@@ -53,6 +55,7 @@ def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationR
     bag_ids = {bag.id for bag in state.trip.bags}
     seen = set()
     worn = Counter()
+    packed_footwear = 0
     contributions: dict[str, set[int]] = {id: set() for id in requirements}
     essential_counts = Counter()
 
@@ -101,6 +104,8 @@ def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationR
             continue
         if selection.placement.kind == "worn":
             worn[item.category] += 1
+        if item.category == C.FOOTWEAR:
+            packed_footwear += 1
         if len(selection.requirement_ids) != len(set(selection.requirement_ids)):
             add(
                 "duplicate_coverage",
@@ -142,6 +147,13 @@ def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationR
                 "too_many_worn_items",
                 f"Too many {category.value} items assigned to the travel outfit.",
             )
+
+    if packed_footwear and worn[C.FOOTWEAR] == 0:
+        add(
+            "travel_footwear_missing",
+            "Wear one selected pair of shoes while traveling: give it placement kind "
+            "'worn', ideally the bulkiest pair, so it doesn't take up bag space.",
+        )
 
     essential_targets: dict[str, int] = {}
     for requirement in requirements.values():

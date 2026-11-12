@@ -75,6 +75,14 @@
         "clothing_type": "sneakers",
         "warmth_level": "light",
         "formality": "casual"
+      },
+      {
+        "id": 106,
+        "name": "Khaki chinos",
+        "category": "bottom",
+        "clothing_type": "trousers",
+        "warmth_level": "light",
+        "formality": "casual"
       }
     ],
     "weather": {
