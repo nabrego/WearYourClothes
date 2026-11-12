@@ -1,9 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from src.auth.dependencies import CurrentUser
+from src.images.constants import MAX_URL_BATCH_SIZE
 from src.images.dependencies import get_images_service
 from src.images.exceptions import (
     ImageCreateError,
@@ -19,6 +20,7 @@ from src.images.schemas import (
     ImageResponse,
     ImageUpdate,
     ImageUploadResponse,
+    ImageURLBatchResponse,
     ImageURLResponse,
 )
 from src.images.service import ImageService
@@ -48,6 +50,21 @@ async def create_image_upload(
         return await service.create_image(data=image_data, user_id=current_user.id)
     except ImageCreateError as exc:
         raise UnableToCreateImage() from exc
+
+
+# Declared before "/{image_id}" so "urls" is not parsed as an image id.
+@images_router.get(
+    "/urls", status_code=status.HTTP_200_OK, response_model=ImageURLBatchResponse
+)
+async def get_image_urls(
+    current_user: CurrentUser,
+    service: Annotated[ImageService, Depends(get_images_service)],
+    ids: Annotated[list[UUID], Query(min_length=1, max_length=MAX_URL_BATCH_SIZE)],
+) -> ImageURLBatchResponse:
+    urls = await service.get_download_urls(
+        image_ids=list(dict.fromkeys(ids)), user_id=current_user.id
+    )
+    return ImageURLBatchResponse(urls=urls)
 
 
 @images_router.get(

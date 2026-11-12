@@ -15,8 +15,10 @@ is supplied by the application; do not assign an ineligible item to a requiremen
 Everyday outfit coverage is min(tops * top_wears, bottoms * bottom_wears) +
 dresses * dress_wears. Prefer a fresh top or dress for each day between washes.
 An event outfit requires a dress OR a top and a bottom. Footwear is separate.
-When any shoes are packed, the travel outfit includes exactly one pair of them
-(placement kind "worn"); prefer the bulkiest pair, such as boots, to save bag space.
+Mark one complete travel outfit with placement kind "worn": exactly one pair of
+shoes plus a dress, or at least one top and exactly one bottom; at most 2 tops,
+1 bottom, 2 dresses, 3 outerwear layers and 10 accessories. Prefer the bulkiest shoes and layers, such as
+boots and a coat, so they don't take up bag space. Everything else goes in bags.
 Select enough eligible garments to reach the requested coverage where possible.
 If the wardrobe cannot meet a requirement, use the useful available items and
 report the unmet requirement; never invent owned items or disguise a missing

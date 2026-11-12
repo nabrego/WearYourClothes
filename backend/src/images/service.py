@@ -192,6 +192,38 @@ class ImageService:
             raise ImageStorageUnavailable() from exc
         return ImageURLResponse(url=url, expires_at=expires_at)
 
+    async def get_download_urls(
+        self, *, image_ids: list[UUID], user_id: UUID
+    ) -> dict[UUID, ImageURLResponse]:
+        """Sign every ready image the user owns among ``image_ids``; skip the rest."""
+        images = await self.session.scalars(
+            select(Image).where(
+                Image.id.in_(image_ids),
+                Image.user_id == user_id,
+                Image.status == ImageStatus.READY,
+            )
+        )
+        keys = {image.id: image.object_key for image in images.all()}
+        expires_at = datetime.now(UTC) + timedelta(seconds=DOWNLOAD_URL_TTL_SECONDS)
+
+        # Presigning is local computation, so one threadpool hop covers the batch.
+        def sign_all() -> dict[UUID, str]:
+            return {
+                image_id: self.storage.generate_download_url(
+                    key=key, expires_in=DOWNLOAD_URL_TTL_SECONDS
+                )
+                for image_id, key in keys.items()
+            }
+
+        try:
+            urls = await run_in_threadpool(sign_all)
+        except (BotoCoreError, ClientError) as exc:
+            raise ImageStorageUnavailable() from exc
+        return {
+            image_id: ImageURLResponse(url=url, expires_at=expires_at)
+            for image_id, url in urls.items()
+        }
+
     async def delete_image(self, *, image_id: UUID, user_id: UUID) -> None:
         image = await self._get_image_for_update(image_id=image_id, user_id=user_id)
         if image.status == ImageStatus.PROCESSING:

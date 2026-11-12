@@ -21,6 +21,7 @@ class CategorizedItem(Protocol):
 
 OUTFIT_CATEGORY_LIMITS: dict[ClothingCategory, CategoryLimit] = {
     ClothingCategory.TOP: CategoryLimit(maximum=2),
+    ClothingCategory.BOTTOM: CategoryLimit(maximum=1),
     ClothingCategory.OUTERWEAR: CategoryLimit(maximum=3),
     ClothingCategory.DRESSES: CategoryLimit(maximum=2),
     ClothingCategory.FOOTWEAR: CategoryLimit(minimum=1, maximum=1),

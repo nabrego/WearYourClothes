@@ -63,6 +63,7 @@ class InvalidOutfitSelection(HTTPException):
 
 class InvalidOutfitComposition(HTTPException):
     def __init__(self, violations: list[str]) -> None:
+        self.violations = violations
         super().__init__(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={

@@ -116,14 +116,17 @@ def planning_state(trip=None, clothes=None):
     )
 
 
+TRAVEL_OUTFIT = {1, 4, 5}
+
+
 def valid_draft():
     return PackingDraft(
         items=[
             PackedClothingItem(
                 item_id=id,
-                # The only pair of shoes is worn while traveling.
+                # A complete travel outfit: a top, a bottom and the shoes.
                 placement=ItemPlacement(kind="worn")
-                if id == 5
+                if id in TRAVEL_OUTFIT
                 else ItemPlacement(kind="bag", bag_id=2),
                 requirement_ids=[
                     "everyday_outfits" if id != 5 else "everyday_footwear"
@@ -236,16 +239,62 @@ class PackingRulesTests(unittest.TestCase):
             with self.subTest(nights=nights):
                 self.assertEqual(by_id["everyday_footwear"].quantity, pairs)
 
-    def test_travel_outfit_must_include_shoes(self):
+    def worn_as(self, worn_ids, state=None):
         draft = valid_draft()
-        draft.items[-1].placement = ItemPlacement(kind="bag", bag_id=2)
-        report = check_packing_draft(planning_state(), draft)
-        self.assertIn("travel_footwear_missing", {i.code for i in report.issues})
-        self.assertFalse(report.is_valid)
-        no_shoes = valid_draft()
-        no_shoes.items = no_shoes.items[:-1]
-        codes = {i.code for i in check_packing_draft(planning_state(), no_shoes).issues}
-        self.assertNotIn("travel_footwear_missing", codes)
+        for selection in draft.items:
+            selection.placement = (
+                ItemPlacement(kind="worn")
+                if selection.item_id in worn_ids
+                else ItemPlacement(kind="bag", bag_id=2)
+            )
+        report = check_packing_draft(state or planning_state(), draft)
+        return report, {
+            i.severity for i in report.issues if i.code == "incomplete_travel_outfit"
+        }
+
+    def test_travel_outfit_must_be_a_complete_outfit(self):
+        for worn_ids, complete in (
+            ({1, 4, 5}, True),
+            ({1, 2, 4, 5}, True),  # two tops is still one outfit
+            ({5}, False),  # shoes alone
+            ({1, 4}, False),  # no shoes
+            ({1, 5}, False),  # top without a bottom
+            ({1, 2, 3, 4, 5}, False),  # three tops
+            ({1, 4, 10, 5}, False),  # two bottoms
+            (set(), False),
+        ):
+            report, severities = self.worn_as(worn_ids)
+            with self.subTest(worn=sorted(worn_ids)):
+                self.assertEqual(report.is_valid, complete)
+                self.assertEqual(severities, set() if complete else {"error"})
+
+    def test_a_dress_and_shoes_are_a_complete_outfit(self):
+        clothes = [item(i, "dresses", "sundress") for i in range(1, 4)] + [
+            item(5, "footwear", "sneakers")
+        ]
+        draft = valid_draft()
+        draft.items = [s for s in draft.items if s.item_id not in (4, 10)]
+        for selection in draft.items:
+            selection.placement = (
+                ItemPlacement(kind="worn")
+                if selection.item_id in (1, 5)
+                else ItemPlacement(kind="bag", bag_id=2)
+            )
+        self.assertTrue(
+            check_packing_draft(planning_state(clothes=clothes), draft).is_valid
+        )
+
+    def test_unformable_travel_outfit_is_only_a_warning(self):
+        # No shoes in the wardrobe at all: the shortage is real, not a draft mistake.
+        clothes = [i for i in wardrobe() if i.id != 5]
+        state = planning_state(clothes=clothes)
+        draft = valid_draft()
+        draft.items = [s for s in draft.items if s.item_id != 5]
+        report = check_packing_draft(state, draft)
+        severities = {
+            i.severity for i in report.issues if i.code == "incomplete_travel_outfit"
+        }
+        self.assertEqual(severities, {"warning"})
 
     def test_unknown_or_unscheduled_laundry_does_not_reduce(self):
         for available in (None, False, True):
@@ -302,7 +351,8 @@ class PackingRulesTests(unittest.TestCase):
         for change, code in (
             (lambda d: setattr(d.items[0], "item_id", 999), "unknown_item"),
             (lambda d: d.items.append(d.items[0]), "duplicate_item"),
-            (lambda d: setattr(d.items[0].placement, "bag_id", 999), "unknown_bag"),
+            # Item 2 is packed in a bag; item 1 is part of the travel outfit.
+            (lambda d: setattr(d.items[1].placement, "bag_id", 999), "unknown_bag"),
             (
                 lambda d: setattr(d.items[0], "requirement_ids", ["everyday_footwear"]),
                 "ineligible_item",

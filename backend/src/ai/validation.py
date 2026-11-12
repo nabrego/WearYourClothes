@@ -13,6 +13,8 @@ from src.ai.utils.schemas import (
 from src.ai.utils.snapshots import WardrobeItemSnapshot
 from src.ai.utils.state import PackingState
 from src.clothing_items.constants import ClothingCategory as C
+from src.outfits.exceptions import InvalidOutfitComposition
+from src.outfits.validation import validate_outfit_composition
 
 
 def coverage_count(
@@ -30,6 +32,13 @@ def coverage_count(
     if requirement.coverage == "event_outfit":
         return counts[C.DRESSES] + min(counts[C.TOP], counts[C.BOTTOM])
     return len(items)
+
+
+def _can_form_outfit(wardrobe: list[WardrobeItemSnapshot]) -> bool:
+    counts = Counter(item.category for item in wardrobe)
+    return counts[C.FOOTWEAR] >= 1 and (
+        counts[C.DRESSES] >= 1 or (counts[C.TOP] >= 1 and counts[C.BOTTOM] >= 1)
+    )
 
 
 def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationReport:
@@ -54,8 +63,7 @@ def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationR
     requirements = {r.id: r for r in state.requirements.requirements}
     bag_ids = {bag.id for bag in state.trip.bags}
     seen = set()
-    worn = Counter()
-    packed_footwear = 0
+    worn: list[WardrobeItemSnapshot] = []
     contributions: dict[str, set[int]] = {id: set() for id in requirements}
     essential_counts = Counter()
 
@@ -103,9 +111,7 @@ def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationR
             )
             continue
         if selection.placement.kind == "worn":
-            worn[item.category] += 1
-        if item.category == C.FOOTWEAR:
-            packed_footwear += 1
+            worn.append(item)
         if len(selection.requirement_ids) != len(set(selection.requirement_ids)):
             add(
                 "duplicate_coverage",
@@ -134,26 +140,25 @@ def check_packing_draft(state: PackingState, draft: PackingDraft) -> ValidationR
             else:
                 contributions[id].add(item.id)
 
-    # Travel clothing counts toward packing coverage, but only one wearable outfit.
-    for category, limit in (
-        (C.TOP, 2),
-        (C.BOTTOM, 1),
-        (C.DRESSES, 1),
-        (C.OUTERWEAR, 2),
-        (C.FOOTWEAR, 1),
-    ):
-        if worn[category] > limit:
+    # The travel clothes must be one complete outfit, by the same rules as a logged
+    # outfit. Travel clothing still counts toward packing coverage.
+    try:
+        validate_outfit_composition(worn)
+    except InvalidOutfitComposition as exc:
+        violations = " ".join(exc.violations)
+        if _can_form_outfit(state.wardrobe):
             add(
-                "too_many_worn_items",
-                f"Too many {category.value} items assigned to the travel outfit.",
+                "incomplete_travel_outfit",
+                "The clothes with placement kind 'worn' must form one complete outfit: "
+                f"{violations} Choose them from the selected items; prefer the bulkiest "
+                "shoes and layers, so they don't take up bag space.",
             )
-
-    if packed_footwear and worn[C.FOOTWEAR] == 0:
-        add(
-            "travel_footwear_missing",
-            "Wear one selected pair of shoes while traveling: give it placement kind "
-            "'worn', ideally the bulkiest pair, so it doesn't take up bag space.",
-        )
+        else:
+            add(
+                "incomplete_travel_outfit",
+                f"The wardrobe cannot form a complete travel outfit: {violations}",
+                severity="warning",
+            )
 
     essential_targets: dict[str, int] = {}
     for requirement in requirements.values():

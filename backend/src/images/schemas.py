@@ -62,3 +62,8 @@ class ImageUploadResponse(BaseModel):
 class ImageURLResponse(BaseModel):
     url: str
     expires_at: datetime
+
+
+class ImageURLBatchResponse(BaseModel):
+    # Keyed by image id. Images that are missing, not owned or not ready are left out.
+    urls: dict[UUID, ImageURLResponse]

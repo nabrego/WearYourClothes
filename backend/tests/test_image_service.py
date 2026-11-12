@@ -172,6 +172,27 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
             key=image.object_key, expires_in=900
         )
 
+    async def test_batch_download_signs_only_ready_images_the_user_owns(self):
+        ready = await self.create_image()
+        ready.status = ImageStatus.READY
+        pending = await self.create_image()
+        other_user = self.user_id
+        self.user_id = uuid.uuid4()
+        foreign = await self.create_image()
+        foreign.status = ImageStatus.READY
+        self.user_id = other_user
+        self.db.commit()
+
+        result = await self.service.get_download_urls(
+            image_ids=[ready.id, pending.id, foreign.id, uuid.uuid4()],
+            user_id=self.user_id,
+        )
+        self.assertEqual(list(result), [ready.id])
+        self.assertEqual(result[ready.id].url, "https://example.com/download")
+        self.storage.generate_download_url.assert_called_once_with(
+            key=ready.object_key, expires_in=900
+        )
+
     async def test_metadata_update_preserves_storage_fields(self):
         image = await self.create_image()
         object_key = image.object_key

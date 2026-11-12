@@ -56,6 +56,9 @@ class OutfitValidationTests(unittest.TestCase):
             "outerwear": [ClothingCategory.OUTERWEAR] * 4
             + [ClothingCategory.DRESSES, ClothingCategory.FOOTWEAR],
             "dresses": [ClothingCategory.DRESSES] * 3 + [ClothingCategory.FOOTWEAR],
+            "bottoms": [ClothingCategory.TOP]
+            + [ClothingCategory.BOTTOM] * 2
+            + [ClothingCategory.FOOTWEAR],
             "footwear": [
                 ClothingCategory.DRESSES,
                 ClothingCategory.FOOTWEAR,

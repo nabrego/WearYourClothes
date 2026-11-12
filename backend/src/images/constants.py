@@ -4,6 +4,8 @@ MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_PIXELS = 25_000_000
 UPLOAD_URL_TTL_SECONDS = 600
 DOWNLOAD_URL_TTL_SECONDS = 900
+# Upper bound on image ids per batched download-URL request.
+MAX_URL_BATCH_SIZE = 100
 
 
 class ImageContentType(str, Enum):

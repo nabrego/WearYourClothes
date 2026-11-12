@@ -121,6 +121,36 @@ class ImageRouterTests(unittest.TestCase):
             image_id=self.image_id, user_id=self.user_id
         )
 
+    def test_batch_urls_route_dedupes_ids_and_bounds_batch_size(self):
+        other_id = uuid.uuid4()
+        self.service.get_download_urls.return_value = {
+            self.image_id: {
+                "url": "https://example.com/get",
+                "expires_at": "2026-10-28T12:15:00Z",
+            }
+        }
+        response = self.client.get(
+            f"{self.base}/urls",
+            params=[
+                ("ids", str(self.image_id)),
+                ("ids", str(other_id)),
+                ("ids", str(self.image_id)),
+            ],
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["urls"][str(self.image_id)]["url"],
+            "https://example.com/get",
+        )
+        self.service.get_download_urls.assert_awaited_once_with(
+            image_ids=[self.image_id, other_id], user_id=self.user_id
+        )
+        self.assertEqual(self.client.get(f"{self.base}/urls").status_code, 422)
+        too_many = [("ids", str(uuid.uuid4())) for _ in range(101)]
+        self.assertEqual(
+            self.client.get(f"{self.base}/urls", params=too_many).status_code, 422
+        )
+
     def test_service_errors_become_public_errors(self):
         for method, path, payload, service_method, error, expected in (
             (
