@@ -107,6 +107,17 @@ export function useCreateTrip() {
   })
 }
 
+/** Deletes a trip along with its bags, events and saved packing lists. */
+export function useDeleteTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (tripId: number) => apiWrite<void>('DELETE', `/api/v1/trips/${tripId}`),
+    // Only the list is refreshed. The trip's own cached queries are left for the cache
+    // to drop once unused: removing them while its page is still open refetches them.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tripsKey, exact: true }),
+  })
+}
+
 /**
  * Runs the packing agent. The result is stored in the cache from here rather than
  * in the caller, so it still lands if the user leaves the page while it runs.

@@ -169,6 +169,15 @@ button:disabled {
   opacity: 0.55;
 }
 
+.danger-zone {
+  border-top: 1px solid var(--dark);
+  padding-top: 20px;
+}
+
+.danger-zone .actions {
+  margin-top: 12px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -520,6 +529,22 @@ legend {
   display: grid;
   gap: 6px;
   max-width: 68ch;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.section-head select {
+  width: auto;
+}
+
+.table-more {
+  margin-top: 10px;
 }
 
 .tables {

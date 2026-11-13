@@ -1,7 +1,8 @@
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ErrorNotice, PageLoader } from '../../../components/Status'
 import { humanize } from '../../../lib/format'
-import { useLatestPacking, usePackingRun, useRunPacking, useTrip } from '../hooks/usePacking'
+import { useDeleteTrip, useLatestPacking, usePackingRun, useRunPacking, useTrip } from '../hooks/usePacking'
 import { dateRange } from '../format'
 import { PackingResult } from './PackingResult'
 
@@ -11,6 +12,11 @@ export function TripPage() {
   const packing = useLatestPacking(tripId)
   const runPacking = useRunPacking()
   const run = usePackingRun(tripId)
+  const deleteTrip = useDeleteTrip()
+  const navigate = useNavigate()
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  if (deleteTrip.isPending || deleteTrip.isSuccess) return <PageLoader label="Deleting your trip" />
 
   const error = trip.error ?? packing.error
   if (error) return <ErrorNotice error={error} />
@@ -53,6 +59,34 @@ export function TripPage() {
             </button>
           </div>
         </>
+      )}
+
+      {/* Hidden while a packing list is being built: deleting would make that run fail. */}
+      {!run.isRunning && (
+        <section className="danger-zone">
+          {confirmingDelete ? (
+            <>
+              <p>Delete this trip and its packing lists? This can't be undone.</p>
+              {deleteTrip.error && <ErrorNotice error={deleteTrip.error} />}
+              <div className="actions">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => deleteTrip.mutate(tripId, { onSuccess: () => navigate('/packing', { replace: true }) })}
+                >
+                  Delete trip
+                </button>
+                <button type="button" className="button-secondary" onClick={() => setConfirmingDelete(false)}>
+                  Cancel
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="button-quiet" onClick={() => setConfirmingDelete(true)}>
+              Delete trip
+            </button>
+          )}
+        </section>
       )}
     </div>
   )
