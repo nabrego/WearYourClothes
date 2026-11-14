@@ -1,0 +1,222 @@
+{
+  "case_id": 28,
+  "description": "Synthetic mild July trip with more eligible tops and bottoms than needed and two years of wear history. The user wears outfits {201, 211} and {202, 212} most in summer and {205, 213} most in winter; the winter outfit has more total wears. Expect the summer garments to be chosen and the winter pair left home, with requirements unchanged: three tops, two bottoms, sneakers.",
+  "inputs": {
+    "trip": {
+      "id": 28,
+      "name": "Synthetic packing scenario 28",
+      "destination_name": "Portland, Oregon, USA",
+      "latitude": "45.515232",
+      "longitude": "-122.678385",
+      "timezone": "America/Los_Angeles",
+      "arrival_date": "2026-07-10",
+      "departure_date": "2026-07-12",
+      "duration_days": 3,
+      "laundry_available": false,
+      "laundry_interval_days": null,
+      "notes": null,
+      "bags": [
+        {
+          "id": 1,
+          "bag_type": "carry_on"
+        }
+      ],
+      "events": []
+    },
+    "wardrobe": [
+      {
+        "id": 201,
+        "name": "White linen T-shirt",
+        "category": "top",
+        "clothing_type": "short_sleeve_t_shirt",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 202,
+        "name": "Striped polo",
+        "category": "top",
+        "clothing_type": "polo_shirt",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 203,
+        "name": "Gray everyday T-shirt",
+        "category": "top",
+        "clothing_type": "short_sleeve_t_shirt",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 204,
+        "name": "Black everyday T-shirt",
+        "category": "top",
+        "clothing_type": "short_sleeve_t_shirt",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 205,
+        "name": "Charcoal long-sleeve T-shirt",
+        "category": "top",
+        "clothing_type": "long_sleeve_t_shirt",
+        "warmth_level": "medium",
+        "formality": "casual"
+      },
+      {
+        "id": 211,
+        "name": "Light-wash jeans",
+        "category": "bottom",
+        "clothing_type": "jeans",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 212,
+        "name": "Khaki chinos",
+        "category": "bottom",
+        "clothing_type": "trousers",
+        "warmth_level": "light",
+        "formality": "casual"
+      },
+      {
+        "id": 213,
+        "name": "Dark wool trousers",
+        "category": "bottom",
+        "clothing_type": "trousers",
+        "warmth_level": "medium",
+        "formality": "casual"
+      },
+      {
+        "id": 221,
+        "name": "White walking sneakers",
+        "category": "footwear",
+        "clothing_type": "sneakers",
+        "warmth_level": "light",
+        "formality": "casual"
+      }
+    ],
+    "weather": {
+      "source": "synthetic_eval_fixture",
+      "retrieved_at": "2026-07-01T12:00:00Z",
+      "timezone": "America/Los_Angeles",
+      "daily": [
+        {
+          "date": "2026-07-10",
+          "source_kind": "forecast",
+          "temperature_min_c": 16,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-07-11",
+          "source_kind": "forecast",
+          "temperature_min_c": 16,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        },
+        {
+          "date": "2026-07-12",
+          "source_kind": "forecast",
+          "temperature_min_c": 16,
+          "temperature_max_c": 23,
+          "precipitation_probability_percent": 0,
+          "precipitation_mm": 0,
+          "wind_speed_max_kmh": 10
+        }
+      ],
+      "missing_dates": [],
+      "warnings": []
+    },
+    "outfit_history": [
+      {
+        "id": 1,
+        "item_ids": [
+          201,
+          211,
+          221
+        ],
+        "is_favorite": false,
+        "worn_dates": [
+          "2025-06-20",
+          "2025-06-27",
+          "2025-07-04",
+          "2025-07-11",
+          "2025-07-18",
+          "2024-07-15",
+          "2024-07-24",
+          "2024-08-02"
+        ]
+      },
+      {
+        "id": 2,
+        "item_ids": [
+          202,
+          212,
+          221
+        ],
+        "is_favorite": false,
+        "worn_dates": [
+          "2025-07-02",
+          "2025-07-08",
+          "2025-07-14",
+          "2025-07-20",
+          "2025-07-26",
+          "2025-08-01"
+        ]
+      },
+      {
+        "id": 3,
+        "item_ids": [
+          205,
+          213,
+          221
+        ],
+        "is_favorite": true,
+        "worn_dates": [
+          "2025-12-05",
+          "2025-12-10",
+          "2025-12-15",
+          "2025-12-20",
+          "2025-12-25",
+          "2025-12-30",
+          "2026-01-04",
+          "2026-01-09",
+          "2026-01-14",
+          "2026-01-19",
+          "2026-01-24",
+          "2026-01-29",
+          "2026-02-03",
+          "2026-02-08"
+        ]
+      }
+    ]
+  },
+  "reference_output": {
+    "expected_status": "complete",
+    "expected_missing_inputs": [],
+    "expected_unmet_requirement_ids": [],
+    "expected_weather_missing_dates": [],
+    "everyday_clothing_days": 3,
+    "essential_quantities": {
+      "underwear": 3,
+      "socks": 3,
+      "sleepwear": 1
+    },
+    "preferred_item_ids": [
+      201,
+      202,
+      211,
+      212
+    ],
+    "off_season_item_ids": [
+      205,
+      213
+    ]
+  }
+}

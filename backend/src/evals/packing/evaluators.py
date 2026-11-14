@@ -201,3 +201,25 @@ def repair_count(outputs: dict) -> dict:
         count,
         f"{count} repair attempts; lower is better. This is not a correctness score.",
     )
+
+
+def seasonal_preference(outputs: dict, reference_outputs: dict) -> dict:
+    """Fraction of preference calls made right: in-season picks packed, off-season left."""
+    key = "seasonal_preference"
+    skipped = _recommendation_check(key, outputs, reference_outputs)
+    if skipped is not None:
+        return skipped
+    preferred = set(reference_outputs.get("preferred_item_ids", []))
+    off_season = set(reference_outputs.get("off_season_item_ids", []))
+    if not preferred and not off_season:
+        return _feedback(key, None, "Not applicable: no wear-history reference supplied.")
+    selected = {item["item_id"] for item in outputs["result"]["items"]}
+    packed = preferred & selected
+    avoided = off_season - selected
+    score = (len(packed) + len(avoided)) / (len(preferred) + len(off_season))
+    return _feedback(
+        key,
+        score,
+        f"Packed {sorted(packed)} of preferred {sorted(preferred)}; "
+        f"left out {sorted(avoided)} of off-season {sorted(off_season)}.",
+    )

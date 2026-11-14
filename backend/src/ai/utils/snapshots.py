@@ -84,3 +84,25 @@ class WardrobeItemSnapshot(BaseModel):
     clothing_type: ClothingType
     warmth_level: WarmthLevel | None
     formality: Formality | None
+    # Filled from wear history before drafting; zero means no recorded wears.
+    wear_count: int = Field(default=0, ge=0)
+    seasonal_wear_score: float = Field(default=0, ge=0)
+
+
+class OutfitHistorySnapshot(BaseModel):
+    """A saved outfit and the dates it was worn, as loaded for the owner."""
+
+    id: int = Field(gt=0)
+    item_ids: list[int] = Field(min_length=1)
+    is_favorite: bool | None = None
+    worn_dates: list[date] = Field(default_factory=list)
+
+
+class OutfitPreference(BaseModel):
+    """A frequently worn outfit summarized for the model; a preference, not a rule."""
+
+    item_ids: list[int]
+    wear_count: int = Field(ge=0)
+    # Wears weighted by closeness to the trip's time of year.
+    seasonal_wear_score: float = Field(ge=0)
+    is_favorite: bool

@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.agent import build_packing_agent
+from src.ai.preferences import summarize_wear_history
 from src.ai.runtime import PackingContext
 from src.ai.utils.state import PackingInput, PackingState
 from src.evals.packing.schemas import PackingEvalInput, PackingEvalOutput
@@ -10,9 +11,13 @@ from src.evals.packing.schemas import PackingEvalInput, PackingEvalOutput
 
 def make_fixture_nodes(eval_example: PackingEvalInput):
     async def load_fixture_context(state: PackingState):
+        wardrobe, preferred_outfits = summarize_wear_history(
+            eval_example.outfit_history, eval_example.wardrobe, eval_example.trip
+        )
         return {
             "trip": eval_example.trip,
-            "wardrobe": eval_example.wardrobe,
+            "wardrobe": wardrobe,
+            "preferred_outfits": preferred_outfits,
         }
 
     async def load_fixture_weather(state: PackingState):

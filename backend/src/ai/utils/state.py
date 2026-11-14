@@ -9,7 +9,11 @@ from src.ai.utils.schemas import (
     ValidationReport,
     WeatherContext,
 )
-from src.ai.utils.snapshots import TripSnapshot, WardrobeItemSnapshot
+from src.ai.utils.snapshots import (
+    OutfitPreference,
+    TripSnapshot,
+    WardrobeItemSnapshot,
+)
 
 
 class PackingInput(BaseModel):
@@ -28,6 +32,8 @@ class PackingState(PackingInput):
 
     trip: TripSnapshot | None = None
     wardrobe: list[WardrobeItemSnapshot] | None = None
+    # Top outfits by seasonal wear; empty when the user has no usable history.
+    preferred_outfits: list[OutfitPreference] = Field(default_factory=list)
     weather: WeatherContext | None = None
     requirements: PackingRequirements | None = None
     draft: PackingDraft | None = None

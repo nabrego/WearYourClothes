@@ -22,6 +22,13 @@ class PackingPolicy:
     rain_amount_mm: float = 1
     wind_layer_kmh: float = 30
     sun_protection_above_c: float = 25
+    # Wear history: two years gives every season at least two samples.
+    wear_lookback_days: int = 730
+    # Wears within this many calendar days of a trip day count fully; weight then
+    # falls linearly to off_season_weight at the opposite point of the year.
+    same_season_days: int = 30
+    off_season_weight: float = 0.2
+    max_preferred_outfits: int = 12
 
 
 POLICY = PackingPolicy()

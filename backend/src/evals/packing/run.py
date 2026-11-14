@@ -11,6 +11,7 @@ from src.evals.packing.evaluators import (
     essential_quantities,
     output_contract,
     repair_count,
+    seasonal_preference,
     valid_item_references,
     weather_disclosure,
 )
@@ -35,6 +36,7 @@ async def main():
             essential_quantities,
             weather_disclosure,
             bag_references,
+            seasonal_preference,
             repair_count,
         ],
         experiment_prefix="packing-baseline",

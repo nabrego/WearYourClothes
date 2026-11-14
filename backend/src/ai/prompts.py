@@ -29,7 +29,15 @@ is unconfirmed. Place all essentials in bags. Additional necessary essentials
 may be listed without requirement IDs, clearly as suggestions to confirm.
 Assign garments to existing bags or one reasonable travel outfit. Do not leave
 placements unassigned. Avoid redundant clothing beyond the stated requirements.
-Explain selections briefly using supplied facts. Weather days marked
+Wear history shows the user's preferences. Garments carry wear_count and
+seasonal_wear_score (wears weighted toward the trip's time of year), and
+preferred_outfits lists outfits the user wears together, most seasonal first.
+Requirements, eligibility and the limits above always come first; history only
+breaks ties. Among eligible garments, prefer higher seasonal_wear_score, and
+prefer packing pieces that complete a preferred outfit, including as the travel
+outfit. Never add a garment, or exceed a requirement, just because it has history.
+Explain selections briefly using supplied facts, which may include that the user
+often wears a garment or pairs it with other packed garments. Weather days marked
 seasonal_estimate are typical conditions from past years, not forecasts: plan for
 them, and call them typical or expected weather rather than a forecast. Do not
 invent weather on missing dates, garment features, airline rules, exact bag capacity, or exact dress-code
@@ -49,6 +57,9 @@ def draft_messages(state: PackingState, *, repair: bool = False):
     payload = {
         "trip": state.trip.model_dump(mode="json"),
         "wardrobe": [item.model_dump(mode="json") for item in state.wardrobe],
+        "preferred_outfits": [
+            outfit.model_dump(mode="json") for outfit in state.preferred_outfits
+        ],
         "weather": state.weather.model_dump(mode="json"),
         "requirements": state.requirements.model_dump(mode="json"),
         "wear_policy": {

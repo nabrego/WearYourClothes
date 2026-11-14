@@ -4,13 +4,19 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from src.ai.utils.schemas import PackingRecommendation, WeatherContext
-from src.ai.utils.snapshots import TripSnapshot, WardrobeItemSnapshot
+from src.ai.utils.snapshots import (
+    OutfitHistorySnapshot,
+    TripSnapshot,
+    WardrobeItemSnapshot,
+)
 
 
 class PackingEvalInput(BaseModel):
     trip: TripSnapshot
     wardrobe: list[WardrobeItemSnapshot]
     weather: WeatherContext
+    # Saved outfits with wear dates; summarized by the production preference code.
+    outfit_history: list[OutfitHistorySnapshot] = Field(default_factory=list)
 
 
 class PackingReference(BaseModel):
@@ -24,6 +30,9 @@ class PackingReference(BaseModel):
 
     everyday_clothing_days: int | None = Field(default=None, ge=1)
     essential_quantities: dict[str, int] = Field(default_factory=dict)
+    # Garments in-season history should favor, and off-season ones it should not.
+    preferred_item_ids: list[int] = Field(default_factory=list)
+    off_season_item_ids: list[int] = Field(default_factory=list)
 
 
 class PackingEvalCase(BaseModel):

@@ -657,6 +657,7 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
                 for i in wardrobe()
             ]
         )
+        self.get_outfits = AsyncMock(return_value=[])
         self.patches = [
             patch(
                 "src.ai.utils.nodes.load_context_node.TripsService.get_trip",
@@ -665,6 +666,10 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
             patch(
                 "src.ai.utils.nodes.load_context_node.ClothingItemService.get_items",
                 self.get_items,
+            ),
+            patch(
+                "src.ai.utils.nodes.load_context_node.OutfitsService.get_outfits",
+                self.get_outfits,
             ),
         ]
         for p in self.patches:
@@ -759,6 +764,23 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(output["repair_attempts"], 0)
         self.assertEqual(len(output["wardrobe"]), len(wardrobe()))
+
+    async def test_wear_history_reaches_state_and_prompt(self):
+        self.get_outfits.return_value = [
+            SimpleNamespace(
+                id=1,
+                is_favorite=True,
+                clothing_items=[SimpleNamespace(id=i) for i in (1, 4, 5)],
+                calendar_entries=[SimpleNamespace(calendar_date=date(2025, 11, 7))],
+            )
+        ]
+        self.set_model([valid_draft()])
+        state = await self.run_graph()
+        self.get_outfits.assert_awaited_once_with(user_id=self.user_id)
+        self.assertEqual(state.preferred_outfits[0].item_ids, [1, 4, 5])
+        self.assertEqual(state.preferred_outfits[0].seasonal_wear_score, 1.0)
+        payload = json.loads(self.model_calls[0][1].content)
+        self.assertEqual(payload["preferred_outfits"][0]["wear_count"], 1)
 
     async def test_inactive_clothes_are_filtered_and_shortage_is_partial(self):
         self.get_items.return_value[1].status = ClothingStatus.RETIRED
