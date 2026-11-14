@@ -8,7 +8,15 @@ import type { ItemSort, ItemStats } from '../../../lib/stats'
 
 const TABLE_SIZE = 10
 const ALL_CATEGORIES = ''
-const SORTS: ItemSort[] = ['newest', 'most_worn', 'least_worn', 'cost_per_wear_asc', 'cost_per_wear_desc']
+const SORTS: ItemSort[] = [
+  'newest',
+  'most_worn',
+  'least_worn',
+  'price_asc',
+  'price_desc',
+  'cost_per_wear_asc',
+  'cost_per_wear_desc',
+]
 
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
 const percent = new Intl.NumberFormat(undefined, { style: 'percent' })
