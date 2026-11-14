@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { ErrorNotice, PageLoader } from '../../../components/Status'
 import { ItemImage } from '../../../components/ItemImage'
 import { fromIsoDate, toIsoDate } from '../../../lib/format'
 import { useCalendarEntries, useClothingItems, useOutfits } from '../../../lib/queries'
 import type { CalendarEntry, ClothingItem, Outfit } from '../../../lib/types'
+import { byCategory } from '../categories'
 import { OutfitDialog } from './OutfitDialog'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MAX_THUMBNAILS = 4
+
+/** Enough columns that an outfit of any size stays roughly square inside its day. */
+const columnsFor = (count: number) => (count <= 1 ? 1 : count <= 4 ? 2 : 3)
 
 function daysInMonth(month: Date): Date[] {
   const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
@@ -36,8 +40,11 @@ function DayCell({ date, day, isToday, onOpen }: {
     >
       <span className="day-number">{date.getDate()}</span>
       {day && (
-        <span className="day-thumbnails">
-          {day.outfit.clothing_items.slice(0, MAX_THUMBNAILS).map((item) => (
+        <span
+          className="day-outfit"
+          style={{ '--columns': columnsFor(day.outfit.clothing_items.length) } as CSSProperties}
+        >
+          {[...day.outfit.clothing_items].sort(byCategory).map((item) => (
             <ItemImage key={item.id} item={item} />
           ))}
         </span>

@@ -1,4 +1,4 @@
-import type { ClothingItem, Outfit } from '../../lib/types'
+import type { ClothingItem, Outfit } from './types'
 
 export interface ItemStats {
   item: ClothingItem
@@ -87,4 +87,44 @@ export function monthlyUtilization(items: ClothingItem[], outfits: Outfit[], tod
     ).length
     return { month, worn: worn.size, owned }
   })
+}
+
+export type ItemSort = 'newest' | 'most_worn' | 'least_worn' | 'price_asc' | 'price_desc' | 'cost_per_wear_asc' | 'cost_per_wear_desc'
+
+export const SORT_LABELS: Record<ItemSort, string> = {
+  newest: 'Newest first',
+  most_worn: 'Most worn',
+  least_worn: 'Least worn',
+  price_asc: 'Price: low to high',
+  price_desc: 'Price: high to low',
+  cost_per_wear_asc: 'Cost per wear: low to high',
+  cost_per_wear_desc: 'Cost per wear: high to low',
+}
+
+const newestFirst = (a: ItemStats, b: ItemStats) => b.item.created_at.localeCompare(a.item.created_at)
+
+/** Orders missing values last in either direction, then breaks ties newest first. */
+function byNumber(value: (stats: ItemStats) => number | null, direction: 1 | -1) {
+  return (a: ItemStats, b: ItemStats) => {
+    const x = value(a)
+    const y = value(b)
+    if (x === null || y === null) return x === y ? newestFirst(a, b) : x === null ? 1 : -1
+    return (x - y) * direction || newestFirst(a, b)
+  }
+}
+
+const price = ({ item }: ItemStats) => (item.purchase_price === null ? null : Number(item.purchase_price))
+
+const COMPARATORS: Record<ItemSort, (a: ItemStats, b: ItemStats) => number> = {
+  newest: newestFirst,
+  most_worn: byNumber(({ wears }) => wears, -1),
+  least_worn: byNumber(({ wears }) => wears, 1),
+  price_asc: byNumber(price, 1),
+  price_desc: byNumber(price, -1),
+  cost_per_wear_asc: byNumber(({ costPerWear }) => costPerWear, 1),
+  cost_per_wear_desc: byNumber(({ costPerWear }) => costPerWear, -1),
+}
+
+export function sortItemStats(stats: ItemStats[], sort: ItemSort): ItemStats[] {
+  return [...stats].sort(COMPARATORS[sort])
 }

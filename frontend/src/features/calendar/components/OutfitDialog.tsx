@@ -5,11 +5,8 @@ import { ItemImage } from '../../../components/ItemImage'
 import { ErrorNotice } from '../../../components/Status'
 import { humanize, toIsoDate } from '../../../lib/format'
 import type { CalendarEntry, ClothingItem, Outfit } from '../../../lib/types'
+import { byCategory, CATEGORY_ORDER } from '../categories'
 import { useCreateDayOutfit, useRemoveDayOutfit, useUpdateOutfit } from '../hooks/useOutfitMutations'
-
-const CATEGORY_ORDER = ['outerwear', 'top', 'dresses', 'bottom', 'footwear', 'accessory']
-const byCategory = (a: ClothingItem, b: ClothingItem) =>
-  CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category)
 
 function ItemPicker({ items, selected, onToggle }: {
   items: ClothingItem[]

@@ -367,13 +367,17 @@ legend {
   font-weight: 700;
 }
 
-.day-thumbnails {
+.day-outfit {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 3px;
 }
 
-.day-thumbnails .item-image-empty {
+.day-outfit .item-image {
+  border-radius: 2px;
+}
+
+.day-outfit .item-image-empty {
   font-size: 0;
 }
 
@@ -435,7 +439,7 @@ legend {
   outline: 1px solid var(--light);
 }
 
-.pick:focus-within {
+.pick:has(input:focus-visible) {
   outline: 2px solid var(--light);
   outline-offset: 2px;
 }
@@ -486,9 +490,18 @@ legend {
   width: 160px;
 }
 
-.wardrobe-grid strong {
-  font-weight: 500;
+.wardrobe-item strong {
+  font-weight: 600;
   margin-top: 8px;
+}
+
+.wardrobe-item strong .hint {
+  font-weight: 400;
+}
+
+.month-controls select,
+.section-controls select {
+  width: auto;
 }
 
 /* Packing and dashboard */
@@ -539,8 +552,44 @@ legend {
   gap: 8px 16px;
 }
 
-.section-head select {
-  width: auto;
+.section-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 0.75rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll td:first-child {
+  min-width: 9rem;
+}
+
+.table-scroll .number {
+  white-space: nowrap;
+  padding-left: 0.75rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.figure {
+  display: grid;
+  gap: 2px;
+  border-top: 1px solid var(--dark);
+  padding-top: 10px;
+}
+
+.figure-value {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .table-more {
@@ -596,12 +645,9 @@ td {
     padding: 3px;
   }
 
-  .day-thumbnails {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .day-thumbnails > :nth-child(n + 2) {
-    display: none;
+  .day-outfit {
+    grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr));
+    gap: 2px;
   }
 
   .weekday {

@@ -13,6 +13,7 @@ export interface ClothingItem {
   warmth_level: string | null
   formality: string | null
   status: ClothingStatus
+  created_at: string
 }
 
 export interface CalendarEntry {

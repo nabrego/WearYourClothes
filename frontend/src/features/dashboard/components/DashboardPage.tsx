@@ -1,87 +1,81 @@
 import { useMemo, useState } from 'react'
+import { SortSelect } from '../../../components/SortSelect'
 import { ErrorNotice, PageLoader } from '../../../components/Status'
-import { formatMoney, fromIsoDate, humanize, toIsoDate } from '../../../lib/format'
+import { formatDay, formatMoney, fromIsoDate, humanize, toIsoDate } from '../../../lib/format'
 import { useClothingItems, useOutfits } from '../../../lib/queries'
-import { buildItemStats, itemsByCategory, monthlyUtilization } from '../stats'
-import type { ItemStats } from '../stats'
+import { buildItemStats, itemsByCategory, monthlyUtilization, sortItemStats } from '../../../lib/stats'
+import type { ItemSort, ItemStats } from '../../../lib/stats'
 
-const LIST_SIZE = 5
-const LAST_WORN_SIZE = 10
+const TABLE_SIZE = 10
 const ALL_CATEGORIES = ''
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+const SORTS: ItemSort[] = ['newest', 'most_worn', 'least_worn', 'cost_per_wear_asc', 'cost_per_wear_desc']
 
-const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
 const percent = new Intl.NumberFormat(undefined, { style: 'percent' })
 
-function WearTable({ title, rows }: { title: string; rows: ItemStats[] }) {
+function Figure({ label, value }: { label: string; value: string | number }) {
   return (
-    <section>
-      <h2>{title}</h2>
-      <WearRows rows={rows} />
-    </section>
+    <div className="figure">
+      <span className="figure-value">{value}</span>
+      <span className="hint">{label}</span>
+    </div>
   )
 }
 
-function WearRows({ rows }: { rows: ItemStats[] }) {
-  if (rows.length === 0) return <p className="hint">Nothing to show yet.</p>
-  return (
-    <table>
-      <thead><tr><th scope="col">Item</th><th scope="col" className="number">Wears</th></tr></thead>
-      <tbody>
-        {rows.map(({ item, wears }) => (
-          <tr key={item.id}><td>{item.name}</td><td className="number">{wears}</td></tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-function MostWorn({ stats }: { stats: ItemStats[] }) {
+function ItemTable({ stats }: { stats: ItemStats[] }) {
+  const [sort, setSort] = useState<ItemSort>('newest')
   const [category, setCategory] = useState(ALL_CATEGORIES)
+  const [showAll, setShowAll] = useState(false)
+
   const categories = [...new Set(stats.map(({ item }) => item.category))].sort()
-  const rows = stats
-    .filter(({ item, wears }) => wears > 0 && (category === ALL_CATEGORIES || item.category === category))
-    .sort((a, b) => b.wears - a.wears)
-    .slice(0, LIST_SIZE)
+  const rows = sortItemStats(
+    stats.filter(({ item }) => category === ALL_CATEGORIES || item.category === category),
+    sort,
+  )
+  const visible = showAll ? rows : rows.slice(0, TABLE_SIZE)
 
   return (
     <section>
       <div className="section-head">
-        <h2>Most worn</h2>
-        <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value={ALL_CATEGORIES}>All categories</option>
-          {categories.map((value) => <option key={value} value={value}>{humanize(value)}</option>)}
-        </select>
+        <h2>Your items</h2>
+        <div className="section-controls">
+          <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value={ALL_CATEGORIES}>All categories</option>
+            {categories.map((value) => <option key={value} value={value}>{humanize(value)}</option>)}
+          </select>
+          <SortSelect options={SORTS} value={sort} onChange={setSort} />
+        </div>
       </div>
-      <WearRows rows={rows} />
-    </section>
-  )
-}
-
-function LastWorn({ rows }: { rows: ItemStats[] }) {
-  const [showAll, setShowAll] = useState(false)
-  // Longest since worn first, with never-worn items at the top.
-  const sorted = [...rows].sort((a, b) => (a.lastWorn ?? '').localeCompare(b.lastWorn ?? ''))
-  const visible = showAll ? sorted : sorted.slice(0, LAST_WORN_SIZE)
-
-  return (
-    <section>
-      <h2>Last worn</h2>
-      <table>
-        <thead><tr><th scope="col">Item</th><th scope="col" className="number">Last worn</th></tr></thead>
-        <tbody>
-          {visible.map(({ item, lastWorn }) => (
-            <tr key={item.id}>
-              <td>{item.name}</td>
-              <td className="number">{lastWorn === null ? 'Never' : dayFormat.format(fromIsoDate(lastWorn))}</td>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" className="number">Price</th>
+              <th scope="col" className="number">Wears</th>
+              <th scope="col" className="number">Cost per wear</th>
+              <th scope="col" className="number">Last worn</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {sorted.length > LAST_WORN_SIZE && (
+          </thead>
+          <tbody>
+            {visible.map(({ item, wears, costPerWear, lastWorn }) => (
+              <tr key={item.id}>
+                <td>
+                  {item.name}
+                  {item.status !== 'active' && <span className="hint"> ({item.status})</span>}
+                </td>
+                <td className="number">{item.purchase_price === null ? '—' : formatMoney(Number(item.purchase_price))}</td>
+                <td className="number">{wears}</td>
+                <td className="number">{costPerWear === null ? '—' : formatMoney(costPerWear)}</td>
+                <td className="number">{lastWorn === null ? 'Never' : formatDay(lastWorn)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > TABLE_SIZE && (
         <button type="button" className="button-quiet table-more" onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Show fewer' : `Show all ${sorted.length}`}
+          {showAll ? 'Show fewer' : `Show all ${rows.length}`}
         </button>
       )}
     </section>
@@ -116,38 +110,23 @@ export function DashboardPage() {
   }
 
   const active = stats.filter(({ item }) => item.status === 'active')
-  const leastWorn = [...active].sort((a, b) => a.wears - b.wears).slice(0, LIST_SIZE)
-  const costed = stats
-    .filter(({ item }) => item.purchase_price !== null)
-    .sort((a, b) => (a.costPerWear ?? Infinity) - (b.costPerWear ?? Infinity))
   const totalSpent = stats.reduce((sum, { item }) => sum + Number(item.purchase_price ?? 0), 0)
+  const totalWears = stats.reduce((sum, { wears }) => sum + wears, 0)
   const neverWorn = active.filter(({ wears }) => wears === 0).length
 
   return (
     <div className="stack">
       <div>
         <h1>Dashboard</h1>
-        <p>
-          You own {plural(active.length, 'active item')} and have spent {formatMoney(totalSpent)} on your wardrobe.
-          {' '}{neverWorn === 0 ? 'You have worn all of them.' : `${plural(neverWorn, 'item')} still ${neverWorn === 1 ? 'has' : 'have'} no logged wears.`}
-        </p>
+        <div className="figures">
+          <Figure label="Active items" value={active.length} />
+          <Figure label="Spent on clothes" value={formatMoney(totalSpent)} />
+          <Figure label="Wears logged" value={totalWears} />
+          <Figure label={neverWorn === 1 ? 'Item never worn' : 'Items never worn'} value={neverWorn} />
+        </div>
       </div>
 
-      <div className="tables">
-        <MostWorn stats={stats} />
-        <WearTable title="Least worn" rows={leastWorn} />
-        <section>
-          <h2>Items by category</h2>
-          <table>
-            <thead><tr><th scope="col">Category</th><th scope="col" className="number">Items</th></tr></thead>
-            <tbody>
-              {itemsByCategory(active.map(({ item }) => item)).map(({ category, count }) => (
-                <tr key={category}><td>{humanize(category)}</td><td className="number">{count}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </div>
+      <ItemTable stats={stats} />
 
       <div className="tables">
         <section>
@@ -175,32 +154,18 @@ export function DashboardPage() {
             </tbody>
           </table>
         </section>
-        <LastWorn rows={active} />
+        <section>
+          <h2>Items by category</h2>
+          <table>
+            <thead><tr><th scope="col">Category</th><th scope="col" className="number">Items</th></tr></thead>
+            <tbody>
+              {itemsByCategory(active.map(({ item }) => item)).map(({ category, count }) => (
+                <tr key={category}><td>{humanize(category)}</td><td className="number">{count}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </div>
-
-      <section>
-        <h2>Cost per wear</h2>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Item</th>
-              <th scope="col" className="number">Price</th>
-              <th scope="col" className="number">Wears</th>
-              <th scope="col" className="number">Cost per wear</th>
-            </tr>
-          </thead>
-          <tbody>
-            {costed.map(({ item, wears, costPerWear }) => (
-              <tr key={item.id}>
-                <td>{item.name}</td>
-                <td className="number">{formatMoney(Number(item.purchase_price))}</td>
-                <td className="number">{wears}</td>
-                <td className="number">{costPerWear === null ? 'Not worn yet' : formatMoney(costPerWear)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
     </div>
   )
 }

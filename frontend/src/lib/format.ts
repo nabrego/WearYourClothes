@@ -21,3 +21,10 @@ export function fromIsoDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day)
 }
+
+const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** A `YYYY-MM-DD` date like `Nov 3, 2026`. */
+export function formatDay(value: string): string {
+  return dayFormat.format(fromIsoDate(value))
+}
