@@ -3,6 +3,7 @@ from collections.abc import Callable
 from typing import Literal
 
 from src.ai.policy import (
+    ACTIVITY_CASUAL_TYPES,
     ESSENTIAL_NAMES,
     EVERYDAY_DRESSES,
     EVERYDAY_TOPS,
@@ -188,12 +189,21 @@ def build_requirements_node(state: PackingState):
         )
 
     for event in trip.events:
+        activity_types = ACTIVITY_CASUAL_TYPES.get(event.activity_type)
         formalities = (
             FORMALITY_BY_DRESS_CODE.get(event.dress_code)
-            if event.dress_code is not None
+            if event.dress_code is not None and activity_types is None
             else None
         )
-        if formalities is None:
+        if activity_types is not None and event.dress_code not in {
+            None,
+            DressCode.CASUAL,
+        }:
+            warnings.append(
+                f"The dress code for '{event.name}' was not applied; clothing for "
+                f"{event.activity_type.value} is chosen by the activity."
+            )
+        if formalities is None and activity_types is None:
             if event.activity_type == A.FORMAL_EVENT:
                 formalities = {F.FORMAL}
             elif event.activity_type == A.BUSINESS:
@@ -220,31 +230,28 @@ def build_requirements_node(state: PackingState):
         ]
         if formalities:
             candidates = [item for item in candidates if item.formality in formalities]
-        if event.activity_type in {A.HIKING, A.WORKOUT}:
+        if activity_types is not None:
             candidates = [
                 item
                 for item in candidates
-                if (
+                if item.category in {C.TOP, C.BOTTOM}
+                and (
                     item.formality == F.ATHLETIC
                     or (
-                        item.formality is None
-                        and item.clothing_type
-                        in {
-                            T.SHORT_SLEEVE_T_SHIRT,
-                            T.LONG_SLEEVE_T_SHIRT,
-                            T.TANK_TOP,
-                            T.SHORTS,
-                            T.CARGO_PANTS,
-                            T.SWEATPANTS,
-                        }
+                        item.formality in {None, F.CASUAL}
+                        and item.clothing_type in activity_types
                     )
                 )
-                and item.category in {C.TOP, C.BOTTOM}
             ]
         candidate_ids = {item.id for item in candidates}
         add(
             f"event_{event.id}_outfit",
-            f"An outfit for {event.name}",
+            f"An outfit for {event.name}"
+            + (
+                "; prefer athletic garments, then warmth suited to the day"
+                if activity_types is not None
+                else ""
+            ),
             "event_outfit",
             coverage="event_outfit",
             event_ids=[event.id],

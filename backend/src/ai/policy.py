@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from src.clothing_items.constants import ClothingType as T
 from src.clothing_items.constants import Formality as F
-from src.trips.constants import DressCode
+from src.trips.constants import ActivityType, DressCode
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,24 @@ WALKING_SHOES = {
 }
 # Only footwear made for trails counts for a hike; casual or winter boots do not.
 HIKING_FOOTWEAR = {T.HIKING_SHOES, T.HIKING_BOOTS}
+# Activity clothing: any athletic top or bottom counts, and so do casual or
+# unlabeled garments of these types. The activity, not the dress code, decides.
+ACTIVITY_CASUAL_TYPES = {
+    ActivityType.HIKING: {
+        T.SHORT_SLEEVE_T_SHIRT,
+        T.LONG_SLEEVE_T_SHIRT,
+        T.TANK_TOP,
+        T.SHORTS,
+        T.CARGO_PANTS,
+        T.SWEATPANTS,
+    },
+    ActivityType.WORKOUT: {
+        T.SHORT_SLEEVE_T_SHIRT,
+        T.TANK_TOP,
+        T.SHORTS,
+        T.SWEATPANTS,
+    },
+}
 FORMALITY_BY_DRESS_CODE = {
     DressCode.CASUAL: {F.CASUAL},
     DressCode.SMART_CASUAL: {F.CASUAL, F.BUSINESS},

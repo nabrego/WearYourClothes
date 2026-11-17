@@ -399,13 +399,21 @@ class PackingRulesTests(unittest.TestCase):
         self.assertEqual(requirements["event_7_outfit"].eligible_item_ids, [])
         self.assertTrue(result["warnings"])
 
-    def hiking_requirements(self, low, clothes=None, event_date=date(2026, 11, 7)):
+    def hiking_requirements(
+        self,
+        low,
+        clothes=None,
+        event_date=date(2026, 11, 7),
+        dress_code=None,
+        activity_type="hiking",
+        warnings=None,
+    ):
         hike = SimpleNamespace(
             id=9,
             name="Ridge hike",
             event_date=event_date,
-            activity_type="hiking",
-            dress_code=None,
+            activity_type=activity_type,
+            dress_code=dress_code,
             setting="outdoor",
             notes=None,
         )
@@ -425,7 +433,63 @@ class PackingRulesTests(unittest.TestCase):
         for day, day_low in zip(state.weather.daily, lows, strict=True):
             day.temperature_min_c = day_low
         result = build_requirements_node(state)
+        if warnings is not None:
+            warnings.extend(result["warnings"])
         return {r.id: r for r in result["requirements"].requirements}
+
+    def activity_wardrobe(self):
+        return [
+            item(20, "top", "short_sleeve_t_shirt"),
+            item(21, "top", "sweater", formality="athletic"),
+            item(22, "top", "sweater"),
+            item(23, "bottom", "cargo_pants"),
+            item(24, "bottom", "jeans"),
+            item(25, "bottom", "trousers", formality="athletic"),
+            item(26, "bottom", "cargo_pants", formality="formal"),
+            item(6, "footwear", "hiking_shoes", formality="athletic"),
+            item(7, "footwear", "casual_boots"),
+            item(27, "footwear", "sneakers", formality="athletic"),
+        ]
+
+    def test_casual_dress_code_hike_keeps_athletic_and_trail_ready_clothes(self):
+        for dress_code in (None, "casual"):
+            with self.subTest(dress_code=dress_code):
+                requirements = self.hiking_requirements(
+                    low=12, clothes=self.activity_wardrobe(), dress_code=dress_code
+                )
+                outfit = requirements["event_9_outfit"]
+                # Athletic garments of any type, plus casual trail-friendly types.
+                self.assertEqual(sorted(outfit.eligible_item_ids), [20, 21, 23, 25])
+                self.assertIn("prefer athletic", outfit.description)
+                self.assertEqual(
+                    requirements["event_9_footwear"].eligible_item_ids, [6]
+                )
+
+    def test_non_casual_dress_code_on_a_hike_is_ignored_with_a_warning(self):
+        warnings = []
+        requirements = self.hiking_requirements(
+            low=12,
+            clothes=self.activity_wardrobe(),
+            dress_code="business_formal",
+            warnings=warnings,
+        )
+        self.assertEqual(
+            sorted(requirements["event_9_outfit"].eligible_item_ids), [20, 21, 23, 25]
+        )
+        self.assertTrue(any("was not applied" in w for w in warnings))
+
+    def test_workout_uses_its_own_casual_types_and_athletic_sneakers(self):
+        requirements = self.hiking_requirements(
+            low=12,
+            clothes=self.activity_wardrobe(),
+            dress_code="casual",
+            activity_type="workout",
+        )
+        # Casual cargo pants suit a hike, not a workout.
+        self.assertEqual(
+            sorted(requirements["event_9_outfit"].eligible_item_ids), [20, 21, 25]
+        )
+        self.assertEqual(requirements["event_9_footwear"].eligible_item_ids, [27])
 
     def test_casual_boots_do_not_count_for_a_hike(self):
         requirements = self.hiking_requirements(low=12)
