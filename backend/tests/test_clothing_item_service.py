@@ -73,7 +73,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
                     "category": ClothingCategory.TOP,
                     "clothing_type": ClothingType.SHORT_SLEEVE_T_SHIRT,
                     "purchase_price": "20.00",
-                    "purchase_date": "2026-10-14",
                 }
                 | changes
             )
@@ -90,7 +89,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
             category=ClothingCategory.TOP,
             clothing_type=ClothingType.SHORT_SLEEVE_T_SHIRT,
             purchase_price="20.00",
-            purchase_date="2026-10-14",
         )
 
         item = await self.service.create_item(data=data, user_id=self.user_id)
@@ -107,7 +105,6 @@ class ClothingItemServiceTests(unittest.IsolatedAsyncioTestCase):
             category=ClothingCategory.TOP,
             clothing_type=ClothingType.JEANS,
             purchase_price="50.00",
-            purchase_date="2026-10-14",
         )
 
         with self.assertRaises(InvalidCategoryForClothingType):

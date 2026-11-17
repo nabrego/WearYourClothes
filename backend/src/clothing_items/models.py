@@ -1,9 +1,9 @@
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, Numeric, String, func
+from sqlalchemy import DateTime, Numeric, String, func
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -50,8 +50,6 @@ class ClothingItem(Base):
     clothing_type: Mapped[ClothingType] = mapped_column(SAEnum(ClothingType))
 
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
-
-    purchase_date: Mapped[date | None] = mapped_column(Date)
 
     warmth_level: Mapped[WarmthLevel | None] = mapped_column(SAEnum(WarmthLevel))
 

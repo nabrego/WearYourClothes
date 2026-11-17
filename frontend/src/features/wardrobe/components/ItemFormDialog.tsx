@@ -5,7 +5,7 @@ import { Dialog } from '../../../components/Dialog'
 import { ItemImage } from '../../../components/ItemImage'
 import { ErrorNotice } from '../../../components/Status'
 import { apiWrite } from '../../../lib/api'
-import { humanize, toIsoDate } from '../../../lib/format'
+import { humanize } from '../../../lib/format'
 import { queryKeys } from '../../../lib/queries'
 import type { ClothingItem } from '../../../lib/types'
 import { ACCEPTED_IMAGE_TYPES, FORMALITIES, STATUSES, TYPES_BY_CATEGORY, WARMTH_LEVELS, categoryOf } from '../constants'
@@ -80,7 +80,6 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
       category: categoryOf(clothingType),
       clothing_type: clothingType,
       purchase_price: form.get('purchase_price'),
-      purchase_date: form.get('purchase_date'),
       warmth_level: form.get('warmth_level') || null,
       formality: form.get('formality') || null,
     }
@@ -135,30 +134,18 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
             </select>
           </label>
         )}
-        <div className="field-row">
-          <label className="field">
-            Price paid
-            <input
-              name="purchase_price"
-              type="number"
-              min="0"
-              max="99999.99"
-              step="0.01"
-              required
-              defaultValue={item?.purchase_price ?? undefined}
-            />
-          </label>
-          <label className="field">
-            Purchase date
-            <input
-              name="purchase_date"
-              type="date"
-              required
-              max={toIsoDate(new Date())}
-              defaultValue={item?.purchase_date ?? undefined}
-            />
-          </label>
-        </div>
+        <label className="field">
+          Price paid
+          <input
+            name="purchase_price"
+            type="number"
+            min="0"
+            max="99999.99"
+            step="0.01"
+            required
+            defaultValue={item?.purchase_price ?? undefined}
+          />
+        </label>
         <div className="field-row">
           <label className="field">
             Warmth

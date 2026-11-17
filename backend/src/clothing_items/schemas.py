@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -21,7 +21,6 @@ class ClothingItemCreate(BaseModel):
     category: ClothingCategory
     clothing_type: ClothingType
     purchase_price: Decimal = Field(ge=0, max_digits=7, decimal_places=2)
-    purchase_date: date
     warmth_level: WarmthLevel | None = None
     formality: Formality | None = None
     status: ClothingStatus | None = None
@@ -37,7 +36,6 @@ class ClothingItemUpdate(BaseModel):
     purchase_price: Decimal | None = Field(
         default=None, ge=0, max_digits=7, decimal_places=2
     )
-    purchase_date: date | None = None
     warmth_level: WarmthLevel | None = None
     formality: Formality | None = None
     status: ClothingStatus | None = None
@@ -61,7 +59,6 @@ class ClothingItemResponse(BaseModel):
     purchase_price: Decimal | None = Field(
         default=None, ge=0, max_digits=7, decimal_places=2
     )
-    purchase_date: date | None = None
     warmth_level: WarmthLevel | None = None
     formality: Formality | None = None
     status: ClothingStatus

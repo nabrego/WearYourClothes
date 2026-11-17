@@ -9,7 +9,6 @@ export interface ClothingItem {
   category: string
   clothing_type: string
   purchase_price: string | null
-  purchase_date: string | null
   warmth_level: string | null
   formality: string | null
   status: ClothingStatus

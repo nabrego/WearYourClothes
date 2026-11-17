@@ -52,9 +52,8 @@ export const UTILIZATION_MONTHS = 12
 /**
  * For each month, how many distinct items were worn out of the items owned then.
  *
- * Owned means bought by the end of that month (or no purchase date) and either still
- * active, or worn that month. Retired and donated items don't record when they left,
- * so they only count toward the months they were actually worn.
+ * Owned means still active, or worn that month. Retired and donated items don't record
+ * when they left, so they only count toward the months they were actually worn.
  */
 export function monthlyUtilization(items: ClothingItem[], outfits: Outfit[], today: string): MonthUtilization[] {
   const wornByMonth = new Map<string, Set<number>>()
@@ -79,12 +78,7 @@ export function monthlyUtilization(items: ClothingItem[], outfits: Outfit[], tod
 
   return months.map((month) => {
     const worn = wornByMonth.get(month) ?? new Set<number>()
-    const monthEnd = `${month}-31`
-    const owned = items.filter(
-      (item) =>
-        (item.purchase_date === null || item.purchase_date <= monthEnd) &&
-        (item.status === 'active' || worn.has(item.id)),
-    ).length
+    const owned = items.filter((item) => item.status === 'active' || worn.has(item.id)).length
     return { month, worn: worn.size, owned }
   })
 }
