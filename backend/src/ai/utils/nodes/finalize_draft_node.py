@@ -1,4 +1,4 @@
-from src.ai.utils.schemas import PackingRecommendation, UnmetRequirement
+from src.ai.utils.schemas import PackingRecommendation, UnmetNeed
 from src.ai.utils.state import PackingState
 from src.ai.validation import check_packing_draft
 
@@ -11,13 +11,20 @@ def finalize_draft_node(state: PackingState):
         raise ValueError("Cannot finalize a draft with blocking errors")
     # Missing needs are derived from verified coverage, not the model's declaration.
     shortages = [issue for issue in report.issues if issue.code == "wardrobe_shortage"]
-    unmet: list[UnmetRequirement] = []
+    requirements = (
+        {r.id: r for r in state.requirements.requirements} if state.requirements else {}
+    )
+    unmet: list[UnmetNeed] = []
     for issue in shortages:
         if issue.requirement_id is None:
             raise ValueError("A wardrobe shortage must identify its requirement")
+        requirement = requirements.get(issue.requirement_id)
         unmet.append(
-            UnmetRequirement(
-                requirement_id=issue.requirement_id, explanation=issue.message
+            UnmetNeed(
+                requirement_id=issue.requirement_id,
+                # The section heading already says the wardrobe falls short.
+                explanation=requirement.description if requirement else issue.message,
+                suggestion=requirement.suggestion if requirement else None,
             )
         )
     warnings = list(
@@ -31,10 +38,6 @@ def finalize_draft_node(state: PackingState):
         )
     )
     assumptions = list(dict.fromkeys([*state.assumptions, *state.draft.assumptions]))
-    if state.draft.essentials:
-        warnings.append(
-            "Ownership of untracked essentials must be confirmed before packing."
-        )
     result = PackingRecommendation(
         trip_id=state.trip_id,
         items=state.draft.items,
@@ -44,6 +47,7 @@ def finalize_draft_node(state: PackingState):
         warnings=warnings,
         capacity_assessment="unknown",
         weather_missing_dates=state.weather.missing_dates,
+        weather=state.weather.daily,
     )
     partial = bool(unmet or state.weather.missing_dates or state.weather.warnings)
     return {

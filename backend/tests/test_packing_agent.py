@@ -460,7 +460,6 @@ class PackingRulesTests(unittest.TestCase):
                 outfit = requirements["event_9_outfit"]
                 # Athletic garments of any type, plus casual trail-friendly types.
                 self.assertEqual(sorted(outfit.eligible_item_ids), [20, 21, 23, 25])
-                self.assertIn("prefer athletic", outfit.description)
                 self.assertEqual(
                     requirements["event_9_footwear"].eligible_item_ids, [6]
                 )
@@ -781,6 +780,8 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         state = await self.run_graph()
         self.assertEqual(state.status, "complete")
         self.assertEqual(state.result.capacity_assessment, "unknown")
+        self.assertEqual(len(state.result.weather), 3)
+        self.assertFalse(any("wnership" in w for w in state.result.warnings))
         self.assertEqual(len(self.model_calls), 1)
         self.get_trip.assert_awaited_once_with(trip_id=1, user_id=self.user_id)
         self.get_items.assert_awaited_once_with(user_id=self.user_id)
@@ -855,9 +856,11 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         state = await self.run_graph()
         self.assertEqual(state.status, "partial")
         self.assertEqual(len(self.model_calls), 1)
-        self.assertEqual(
-            state.result.unmet_requirements[0].requirement_id, "everyday_outfits"
-        )
+        unmet = state.result.unmet_requirements[0]
+        self.assertEqual(unmet.requirement_id, "everyday_outfits")
+        # User-facing text: the need and a tip, not the validator's coverage count.
+        self.assertNotIn("covers", unmet.explanation)
+        self.assertIn("tops and bottoms", unmet.suggestion)
         self.assertEqual(len(state.wardrobe), len(wardrobe()) - 2)
 
     async def test_repair_receives_findings_and_replaces_draft(self):

@@ -17,6 +17,13 @@ export interface TripBag {
   bag_type: string
 }
 
+export interface TripEvent {
+  id: number
+  name: string
+  event_date: string | null
+  activity_type: string
+}
+
 export interface Trip {
   id: number
   name: string
@@ -24,11 +31,36 @@ export interface Trip {
   arrival_date: string
   departure_date: string
   bags: TripBag[]
+  events: TripEvent[]
 }
 
 export interface Placement {
   kind: 'bag' | 'worn' | 'unassigned'
   bag_id: number | null
+}
+
+export interface DailyWeather {
+  date: string
+  source_kind: 'forecast' | 'seasonal_estimate'
+  temperature_min_c: number | null
+  temperature_max_c: number | null
+  precipitation_probability_percent: number | null
+  precipitation_mm: number | null
+}
+
+export interface PackedItem {
+  item_id: number
+  placement: Placement
+  requirement_ids: string[]
+  explanation: string
+}
+
+export interface Essential {
+  name: string
+  quantity: number
+  placement: Placement
+  requirement_ids?: string[]
+  explanation: string
 }
 
 export interface PackingResponse {
@@ -37,10 +69,12 @@ export interface PackingResponse {
   missing_inputs: string[]
   warnings: string[]
   result: {
-    items: { item_id: number; placement: Placement; explanation: string }[]
-    essentials: { name: string; quantity: number; placement: Placement; explanation: string }[]
-    unmet_requirements: { requirement_id: string; explanation: string }[]
-    assumptions: string[]
+    items: PackedItem[]
+    essentials: Essential[]
+    // Suggestions, weather and missing dates are absent from lists saved before they existed.
+    unmet_requirements: { requirement_id: string; explanation: string; suggestion?: string | null }[]
+    weather?: DailyWeather[]
+    weather_missing_dates?: string[]
   } | null
 }
 

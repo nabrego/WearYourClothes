@@ -59,6 +59,7 @@ def build_requirements_node(state: PackingState):
         coverage: Literal["items", "everyday_outfits", "event_outfit"] = "items",
         event_ids: list[int] | None = None,
         untracked: bool = False,
+        suggestion: str | None = None,
     ) -> None:
         requirements.append(
             PackingRequirement(
@@ -72,6 +73,7 @@ def build_requirements_node(state: PackingState):
                 coverage=coverage,
                 event_ids=event_ids or [],
                 allow_untracked=untracked,
+                suggestion=suggestion,
             )
         )
 
@@ -81,6 +83,7 @@ def build_requirements_node(state: PackingState):
         "everyday_outfit",
         interval,
         coverage="everyday_outfits",
+        suggestion="More everyday tops and bottoms, or a casual dress.",
         predicate=lambda item: (
             (
                 item.clothing_type in EVERYDAY_TOPS
@@ -116,6 +119,7 @@ def build_requirements_node(state: PackingState):
         "Everyday shoes" if shoe_pairs > 1 else "One pair of everyday shoes",
         "footwear",
         shoe_pairs,
+        suggestion="Comfortable walking shoes, such as sneakers.",
         predicate=lambda item: item.clothing_type in WALKING_SHOES,
     )
 
@@ -142,8 +146,9 @@ def build_requirements_node(state: PackingState):
     if lows and min(lows) < POLICY.heavy_layer_below_c:
         add(
             "cold_layer",
-            "Heavy outer layer for forecast cold conditions",
+            "A heavy outer layer for expected cold weather",
             "outerwear",
+            suggestion="A heavy coat or puffer jacket.",
             predicate=lambda item: (
                 item.category == C.OUTERWEAR and item.warmth_level == W.HEAVY
             ),
@@ -151,8 +156,9 @@ def build_requirements_node(state: PackingState):
     elif (lows and min(lows) < POLICY.layer_below_c) or windy:
         add(
             "warm_layer",
-            "A layer for cool or windy forecast conditions",
+            "A layer for expected cool or windy weather",
             "layer",
+            suggestion="A sweater, cardigan or medium-weight jacket.",
             predicate=lambda item: (
                 (
                     item.category == C.OUTERWEAR
@@ -174,15 +180,17 @@ def build_requirements_node(state: PackingState):
     ):
         add(
             "rain_protection",
-            "Rain protection for forecast precipitation",
+            "Rain protection for expected rain",
             "rain_protection",
+            suggestion="A light rain jacket would cover this trip.",
             predicate=lambda item: item.clothing_type == T.RAIN_JACKET,
         )
     if highs and max(highs) >= POLICY.sun_protection_above_c:
         add(
             "sun_hat",
-            "A sun hat for forecast hot conditions",
+            "A sun hat for expected hot weather",
             "sun_protection",
+            suggestion="A sun hat or baseball cap.",
             predicate=lambda item: (
                 item.clothing_type in {T.SUNHAT, T.BASEBALL_CAP, T.HAT}
             ),
@@ -244,21 +252,27 @@ def build_requirements_node(state: PackingState):
                 )
             ]
         candidate_ids = {item.id for item in candidates}
+        if event.activity_type == A.HIKING:
+            outfit_tip = "An athletic top and bottom, or trail-friendly pieces like cargo pants or shorts."
+        elif event.activity_type == A.WORKOUT:
+            outfit_tip = "An athletic top and bottom, such as a T-shirt and shorts."
+        elif formalities:
+            label = " or ".join(sorted(f.value for f in formalities))
+            outfit_tip = f"A {label} dress, or a {label} top and bottom."
+        else:
+            outfit_tip = "A dress, or a top and bottom, suited to the event."
         add(
             f"event_{event.id}_outfit",
-            f"An outfit for {event.name}"
-            + (
-                "; prefer athletic garments, then warmth suited to the day"
-                if activity_types is not None
-                else ""
-            ),
+            f"An outfit for {event.name}",
             "event_outfit",
             coverage="event_outfit",
             event_ids=[event.id],
+            suggestion=outfit_tip,
             predicate=lambda item, ids=candidate_ids: item.id in ids,
         )
         if event.activity_type == A.HIKING:
             shoe_types = HIKING_FOOTWEAR
+            shoe_tip = "Trail shoes or hiking boots with good grip."
             add(
                 f"event_{event.id}_gear",
                 "Basic day-hike essentials; verify activity-specific equipment",
@@ -281,6 +295,7 @@ def build_requirements_node(state: PackingState):
                     f"low of {event_low:.0f}°C; consider getting a warm pair if none is owned",
                     "footwear",
                     event_ids=[event.id],
+                    suggestion="Hiking boots rated medium or heavy for warmth.",
                     predicate=lambda item: (
                         item.clothing_type in HIKING_FOOTWEAR
                         and item.warmth_level in {W.MEDIUM, W.HEAVY}
@@ -288,15 +303,19 @@ def build_requirements_node(state: PackingState):
                 )
         elif event.activity_type == A.WORKOUT:
             shoe_types = {T.SNEAKERS}
+            shoe_tip = "Athletic sneakers."
         elif formalities and F.CASUAL not in formalities:
             shoe_types = {T.HEELS, T.OXFORD_SHOES, T.LOAFERS}
+            shoe_tip = "Dress shoes, such as oxfords, loafers or heels."
         else:
             shoe_types = WALKING_SHOES
+            shoe_tip = "Comfortable walking shoes."
         add(
             f"event_{event.id}_footwear",
             f"Footwear for {event.name}",
             "footwear",
             event_ids=[event.id],
+            suggestion=shoe_tip,
             predicate=lambda item, types=shoe_types, forms=formalities: (
                 item.clothing_type in types and (not forms or item.formality in forms)
             ),

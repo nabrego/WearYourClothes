@@ -69,6 +69,8 @@ class PackingRequirement(BaseModel):
     eligible_item_ids: list[int] = Field(default_factory=list)
     coverage: Literal["items", "everyday_outfits", "event_outfit"] = "items"
     allow_untracked: bool = False
+    # User-facing advice shown when the wardrobe can't meet this requirement.
+    suggestion: str | None = None
 
 
 class PackingRequirements(BaseModel):
@@ -117,6 +119,12 @@ class UnmetRequirement(BaseModel):
     explanation: str
 
 
+class UnmetNeed(UnmetRequirement):
+    """A verified shortage as shown to the user; never produced by the model."""
+
+    suggestion: str | None = None
+
+
 class PackingDraft(BaseModel):
     items: list[PackedClothingItem]
     essentials: list[UntrackedEssential]
@@ -146,8 +154,10 @@ class PackingRecommendation(BaseModel):
     trip_id: int = Field(gt=0)
     items: list[PackedClothingItem]
     essentials: list[UntrackedEssential]
-    unmet_requirements: list[UnmetRequirement]
+    unmet_requirements: list[UnmetNeed]
     assumptions: list[str]
     warnings: list[str]
     capacity_assessment: Literal["unknown", "estimated"] = "unknown"
     weather_missing_dates: list[date] = Field(default_factory=list)
+    # The daily weather the list was planned for, forecast or typical.
+    weather: list[DailyWeather] = Field(default_factory=list)
