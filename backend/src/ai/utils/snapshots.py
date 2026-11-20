@@ -12,7 +12,17 @@ from src.clothing_items.constants import (
     Formality,
     WarmthLevel,
 )
-from src.trips.constants import ActivityType, BagType, DressCode, EventSetting
+from src.trips.constants import (
+    MAX_EVENT_NOTES_LENGTH,
+    MAX_TRIP_BAGS,
+    MAX_TRIP_DAYS,
+    MAX_TRIP_EVENTS,
+    MAX_TRIP_NOTES_LENGTH,
+    ActivityType,
+    BagType,
+    DressCode,
+    EventSetting,
+)
 
 
 class BagSnapshot(BaseModel):
@@ -31,7 +41,7 @@ class EventSnapshot(BaseModel):
     activity_type: ActivityType
     dress_code: DressCode | None
     setting: EventSetting
-    notes: str | None
+    notes: str | None = Field(max_length=MAX_EVENT_NOTES_LENGTH)
 
 
 class TripSnapshot(BaseModel):
@@ -45,12 +55,12 @@ class TripSnapshot(BaseModel):
     timezone: str = Field(max_length=64)
     arrival_date: date
     departure_date: date
-    duration_days: int = Field(gt=0)
+    duration_days: int = Field(gt=0, le=MAX_TRIP_DAYS)
     laundry_available: bool | None
     laundry_interval_days: int | None = Field(gt=0)
-    notes: str | None
-    bags: list[BagSnapshot]
-    events: list[EventSnapshot]
+    notes: str | None = Field(max_length=MAX_TRIP_NOTES_LENGTH)
+    bags: list[BagSnapshot] = Field(max_length=MAX_TRIP_BAGS)
+    events: list[EventSnapshot] = Field(max_length=MAX_TRIP_EVENTS)
 
     @model_validator(mode="after")
     def validate_trip(self) -> Self:

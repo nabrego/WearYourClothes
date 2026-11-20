@@ -165,3 +165,30 @@ class WorkerLifecycleTests(unittest.IsolatedAsyncioTestCase):
             )
         jobs.heartbeat.assert_awaited_once()
         jobs.finish.assert_awaited_once()
+
+    async def test_job_exceeding_deadline_fails_without_retry(self):
+        import asyncio
+
+        jobs = Mock(lease_seconds=120)
+        jobs.heartbeat = AsyncMock(return_value=True)
+        jobs.finish = AsyncMock()
+        processor = Mock()
+
+        async def process(**kwargs):
+            await asyncio.Event().wait()
+
+        processor.process = AsyncMock(side_effect=process)
+        worker = ImageWorker(
+            processor=processor,
+            jobs=jobs,
+            heartbeat_seconds=60,
+            job_timeout_seconds=0.01,
+        )
+        with self.assertLogs("src.jobs.worker", level="ERROR"):
+            await asyncio.wait_for(
+                worker.execute(ClaimedJob(uuid.uuid4(), uuid.uuid4(), uuid.uuid4())),
+                timeout=1,
+            )
+        jobs.finish.assert_awaited_once()
+        self.assertFalse(jobs.finish.call_args.kwargs["retryable"])
+        self.assertIn("exceeded", jobs.finish.call_args.kwargs["error"])

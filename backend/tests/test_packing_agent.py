@@ -754,7 +754,7 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         self.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         self.context = PackingContext(
             user_id=self.user_id,
-            session=SimpleNamespace(),
+            session=SimpleNamespace(commit=AsyncMock()),
             weather_client=self.client,
             now=lambda: NOW,
         )

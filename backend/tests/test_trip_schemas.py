@@ -4,6 +4,12 @@ from types import SimpleNamespace
 
 from pydantic import ValidationError
 
+from src.trips.constants import (
+    MAX_EVENT_NOTES_LENGTH,
+    MAX_TRIP_BAGS,
+    MAX_TRIP_EVENTS,
+    MAX_TRIP_NOTES_LENGTH,
+)
 from src.trips.schemas import (
     TripBagUpdate,
     TripCreate,
@@ -40,6 +46,31 @@ class TripSchemaTests(unittest.TestCase):
         ):
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
                 TripCreate(**self.payload(**changes))
+
+    def test_trip_length_and_input_sizes_are_capped(self):
+        # 90 days inclusive is the maximum.
+        TripCreate(**self.payload(departure_date="2027-02-03"))
+        for changes in (
+            {"departure_date": "2027-02-04"},
+            {"arrival_date": "0012-01-01", "departure_date": "2026-01-01"},
+            {"notes": "x" * (MAX_TRIP_NOTES_LENGTH + 1)},
+            {"bags": [{"bag_type": "carry_on"}] * (MAX_TRIP_BAGS + 1)},
+            {"events": [{"name": "Dinner"}] * (MAX_TRIP_EVENTS + 1)},
+            {
+                "events": [
+                    {"name": "Dinner", "notes": "x" * (MAX_EVENT_NOTES_LENGTH + 1)}
+                ]
+            },
+        ):
+            with (
+                self.subTest(changes=list(changes)),
+                self.assertRaises(ValidationError),
+            ):
+                TripCreate(**self.payload(**changes))
+        with self.assertRaises(ValidationError):
+            TripUpdate(arrival_date="2026-01-01", departure_date="2026-12-31")
+        with self.assertRaises(ValidationError):
+            TripUpdate(notes="x" * (MAX_TRIP_NOTES_LENGTH + 1))
 
     def test_invalid_create_inputs(self):
         for changes in (

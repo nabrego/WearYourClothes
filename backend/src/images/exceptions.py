@@ -35,6 +35,15 @@ class ImageUploadExpired(HTTPException):
         super().__init__(status.HTTP_410_GONE, "Image upload has expired")
 
 
+class TooManyUnfinishedImages(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many images are still uploading or processing. "
+            "Wait for them to finish and try again.",
+        )
+
+
 class InvalidImageUpload(HTTPException):
     def __init__(self) -> None:
         super().__init__(

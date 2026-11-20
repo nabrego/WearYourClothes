@@ -25,6 +25,7 @@ async def load_context_node(state: PackingState, runtime: Runtime[PackingContext
     try:
         snapshot = TripSnapshot.model_validate(trip)
     except ValidationError as exc:
+        await context.session.commit()
         fields = sorted(
             {".".join(map(str, error["loc"])) or "trip" for error in exc.errors()}
         )
@@ -65,6 +66,9 @@ async def load_context_node(state: PackingState, runtime: Runtime[PackingContext
         for outfit in outfits
         if outfit.clothing_items
     ]
+    # End the read transaction so the pooled connection is returned before the
+    # slow weather and LLM calls; the save step opens a new one.
+    await context.session.commit()
     wardrobe, preferred_outfits = summarize_wear_history(history, wardrobe, snapshot)
     return {
         "trip": snapshot,

@@ -30,14 +30,18 @@ class R2StorageService:
         *,
         key: str,
         content_type: str,
+        content_length: int,
         expires_in: int = 3600,
     ) -> str:
+        # Content-Length is part of the signature, so the store rejects a body
+        # whose size differs from the size the server approved.
         return self.s3_client.generate_presigned_url(
             "put_object",
             Params={
                 "Bucket": self.bucket_name,
                 "Key": key,
                 "ContentType": content_type,
+                "ContentLength": content_length,
                 "IfNoneMatch": "*",
             },
             ExpiresIn=expires_in,

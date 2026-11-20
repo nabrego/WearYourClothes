@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from src.clothing_items.models import ClothingItem
 from src.images.constants import (
     DOWNLOAD_URL_TTL_SECONDS,
+    MAX_UNFINISHED_IMAGES_PER_USER,
     UPLOAD_URL_TTL_SECONDS,
     ClassificationStatus,
     ImageStatus,
@@ -24,6 +25,7 @@ from src.images.exceptions import (
     ImageUpdateError,
     ImageUploadExpired,
     InvalidImageUpload,
+    TooManyUnfinishedImages,
 )
 from src.images.models import Image
 from src.images.schemas import (
@@ -72,8 +74,23 @@ class ImageService:
     async def create_image(
         self, *, data: ImageCreate, user_id: UUID
     ) -> ImageUploadResponse:
+        now = datetime.now(UTC)
+        unfinished = await self.session.scalar(
+            select(func.count())
+            .select_from(Image)
+            .where(
+                Image.user_id == user_id,
+                or_(
+                    Image.status.in_([ImageStatus.UPLOADED, ImageStatus.PROCESSING]),
+                    (Image.status == ImageStatus.PENDING) & (Image.expires_at > now),
+                ),
+            )
+        )
+        if unfinished >= MAX_UNFINISHED_IMAGES_PER_USER:
+            raise TooManyUnfinishedImages()
+
         image_id = uuid4()
-        expires_at = datetime.now(UTC) + timedelta(seconds=UPLOAD_URL_TTL_SECONDS)
+        expires_at = now + timedelta(seconds=UPLOAD_URL_TTL_SECONDS)
         object_key = self.storage.generate_image_key(
             user_id=user_id, image_id=image_id, content_type=data.content_type.value
         )
@@ -82,6 +99,7 @@ class ImageService:
                 self.storage.generate_upload_url,
                 key=object_key,
                 content_type=data.content_type.value,
+                content_length=data.size_bytes,
                 expires_in=UPLOAD_URL_TTL_SECONDS,
             )
         except (BotoCoreError, ClientError) as exc:
@@ -149,6 +167,7 @@ class ImageService:
             metadata.get("ContentLength") != image.size_bytes
             or metadata.get("ContentType") != image.content_type
         ):
+            await self._reject_upload(image)
             raise InvalidImageUpload()
 
         image.status = ImageStatus.UPLOADED
@@ -159,6 +178,20 @@ class ImageService:
             await self.session.rollback()
             raise ImageUpdateError() from exc
         return await self.get_image(image_id=image_id, user_id=user_id)
+
+    async def _reject_upload(self, image: Image) -> None:
+        """Remove a stored object that failed verification and retire its record."""
+        try:
+            await run_in_threadpool(self.storage.delete_object, key=image.object_key)
+        except (BotoCoreError, ClientError):
+            # Leave the row PENDING so a later delete can retry the cleanup.
+            await self.session.rollback()
+            return
+        image.status = ImageStatus.FAILED
+        try:
+            await self.session.commit()
+        except SQLAlchemyError:
+            await self.session.rollback()
 
     async def update_image(
         self, *, image_id: UUID, user_id: UUID, data: ImageUpdate

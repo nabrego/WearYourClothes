@@ -11,6 +11,10 @@ from src.jobs.service import JobService
 logger = logging.getLogger(__name__)
 
 
+class JobTimeout(Exception):
+    """A job exceeded its processing deadline and will not be retried."""
+
+
 class ImageWorker:
     def __init__(
         self,
@@ -20,14 +24,18 @@ class ImageWorker:
         poll_seconds=2,
         heartbeat_seconds=30,
         shutdown_seconds=60,
+        job_timeout_seconds=300,
     ):
         if not 0 < heartbeat_seconds < jobs.lease_seconds:
             raise ValueError("Heartbeat interval must be shorter than the lease")
+        if job_timeout_seconds <= 0:
+            raise ValueError("Job timeout must be positive")
         self.processor = processor
         self.jobs = jobs
         self.poll_seconds = poll_seconds
         self.heartbeat_seconds = heartbeat_seconds
         self.shutdown_seconds = shutdown_seconds
+        self.job_timeout_seconds = job_timeout_seconds
         self.stop = asyncio.Event()
 
     async def _heartbeat(self, claim):
@@ -44,9 +52,17 @@ class ImageWorker:
         )
         heartbeat = asyncio.create_task(self._heartbeat(claim))
         try:
+            # The deadline bounds how long one image can occupy the worker; without
+            # it the heartbeat would keep renewing the lease indefinitely.
             done, _ = await asyncio.wait(
-                {processing, heartbeat}, return_when=asyncio.FIRST_COMPLETED
+                {processing, heartbeat},
+                timeout=self.job_timeout_seconds,
+                return_when=asyncio.FIRST_COMPLETED,
             )
+            if not done:
+                raise JobTimeout(
+                    f"Image processing exceeded {self.job_timeout_seconds} seconds"
+                )
             if heartbeat in done:
                 await heartbeat
             await processing

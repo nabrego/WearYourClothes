@@ -212,7 +212,7 @@ export function TripForm({ busy, error, onSubmit }: {
 
       <label className="field">
         Notes (optional)
-        <textarea name="notes" rows={3} />
+        <textarea name="notes" rows={3} maxLength={2000} />
       </label>
 
       {problem && <p className="error" role="alert">{problem}</p>}

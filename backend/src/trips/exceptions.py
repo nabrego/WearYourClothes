@@ -1,5 +1,7 @@
 from fastapi import HTTPException, status
 
+from src.trips.constants import MAX_TRIP_DAYS
+
 
 class TripCreateError(Exception):
     """The trip could not be created."""
@@ -43,6 +45,14 @@ class InvalidTripDates(HTTPException):
         super().__init__(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Departure date must be on or after arrival date",
+        )
+
+
+class TripTooLong(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Trips can be at most {MAX_TRIP_DAYS} days long",
         )
 
 

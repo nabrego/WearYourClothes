@@ -22,12 +22,17 @@ class StorageUploadTests(unittest.TestCase):
         try:
             storage = R2StorageService(bucket_name="test-bucket", s3_client=client)
             url = storage.generate_upload_url(
-                key="images/user/image.jpg", content_type="image/jpeg", expires_in=600
+                key="images/user/image.jpg",
+                content_type="image/jpeg",
+                content_length=1234,
+                expires_in=600,
             )
             query = parse_qs(urlparse(url).query)
             signed_headers = query["X-Amz-SignedHeaders"][0].split(";")
             self.assertIn("if-none-match", signed_headers)
             self.assertIn("content-type", signed_headers)
+            # The approved size is signed, so a larger body is rejected by the store.
+            self.assertIn("content-length", signed_headers)
             self.assertEqual(query["X-Amz-Expires"], ["600"])
             self.assertEqual(urlparse(url).path, "/test-bucket/images/user/image.jpg")
             # Changing the required value changes the signature, so a caller

@@ -25,6 +25,7 @@ from src.trips.exceptions import (
     TripCreateError,
     TripDeleteError,
     TripNotFound,
+    TripTooLong,
     TripUpdateError,
 )
 from src.trips.models import Trip, TripBag, TripEvent, TripPackingRecommendation
@@ -151,6 +152,8 @@ class TripServiceTests(unittest.IsolatedAsyncioTestCase):
             (TripUpdate(departure_date="2026-11-07"), InvalidTripEventDates),
             (TripUpdate(laundry_available=False), InvalidTripLaundrySettings),
             (TripUpdate(laundry_available=None), InvalidTripLaundrySettings),
+            # Widening only the departure must still respect the length cap.
+            (TripUpdate(departure_date="2027-03-01"), TripTooLong),
         ):
             self.session.commit.reset_mock()
             with self.subTest(data=data), self.assertRaises(exception):

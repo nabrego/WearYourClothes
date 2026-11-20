@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio.session import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.trips.constants import MAX_TRIP_DAYS
 from src.trips.exceptions import (
     InvalidTripDates,
     InvalidTripEventDates,
@@ -15,6 +16,7 @@ from src.trips.exceptions import (
     TripCreateError,
     TripDeleteError,
     TripNotFound,
+    TripTooLong,
     TripUpdateError,
 )
 from src.trips.models import Trip, TripBag, TripEvent, TripPackingRecommendation
@@ -92,6 +94,8 @@ class TripsService:
         departure_date = changes.get("departure_date", trip.departure_date)
         if departure_date < arrival_date:
             raise InvalidTripDates()
+        if (departure_date - arrival_date).days + 1 > MAX_TRIP_DAYS:
+            raise TripTooLong()
         if any(
             event.event_date is not None
             and not arrival_date <= event.event_date <= departure_date

@@ -6,6 +6,9 @@ UPLOAD_URL_TTL_SECONDS = 600
 DOWNLOAD_URL_TTL_SECONDS = 900
 # Upper bound on image ids per batched download-URL request.
 MAX_URL_BATCH_SIZE = 100
+# Upper bound on one user's images that are uploading or waiting for the shared
+# worker, so one account cannot monopolize the processing queue.
+MAX_UNFINISHED_IMAGES_PER_USER = 10
 
 
 class ImageContentType(str, Enum):

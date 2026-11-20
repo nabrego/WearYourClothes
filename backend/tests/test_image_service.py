@@ -16,7 +16,11 @@ from src.calendar_entries import models as calendar_models  # noqa: F401
 from src.clothing_items.constants import ClothingCategory, ClothingType
 from src.clothing_items.models import ClothingItem
 from src.database import Base
-from src.images.constants import MAX_IMAGE_SIZE_BYTES, ImageStatus
+from src.images.constants import (
+    MAX_IMAGE_SIZE_BYTES,
+    MAX_UNFINISHED_IMAGES_PER_USER,
+    ImageStatus,
+)
 from src.images.exceptions import (
     ImageConflict,
     ImageCreateError,
@@ -27,6 +31,7 @@ from src.images.exceptions import (
     ImageUpdateError,
     ImageUploadExpired,
     InvalidImageUpload,
+    TooManyUnfinishedImages,
 )
 from src.images.models import Image
 from src.images.schemas import ImageCreate, ImageUpdate
@@ -79,13 +84,24 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(image.user_id, self.user_id)
         self.assertEqual(image.object_key, f"images/{self.user_id}/{image.id}.jpg")
         self.storage.generate_upload_url.assert_called_once_with(
-            key=image.object_key, content_type="image/jpeg", expires_in=600
+            key=image.object_key,
+            content_type="image/jpeg",
+            content_length=100,
+            expires_in=600,
         )
         self.assertEqual(result.image.status, ImageStatus.PENDING)
         self.assertEqual(
             result.headers, {"Content-Type": "image/jpeg", "If-None-Match": "*"}
         )
         self.assertNotIn("object_key", result.image.model_dump())
+
+    async def test_create_rejects_user_with_too_many_unfinished_images(self):
+        for _ in range(MAX_UNFINISHED_IMAGES_PER_USER):
+            await self.service.create_image(data=self.data, user_id=self.user_id)
+        with self.assertRaises(TooManyUnfinishedImages):
+            await self.service.create_image(data=self.data, user_id=self.user_id)
+        # The cap is per user.
+        await self.service.create_image(data=self.data, user_id=uuid.uuid4())
 
     async def test_other_users_images_are_hidden_for_all_operations(self):
         image = await self.create_image()
@@ -123,18 +139,34 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ImageNotReady):
             await self.service.get_download_url(image_id=image.id, user_id=self.user_id)
 
-    async def test_completion_rejects_wrong_size_or_type(self):
-        image = await self.create_image()
+    async def test_completion_rejects_wrong_size_or_type_and_removes_object(self):
         for metadata in (
             {"ContentLength": 101, "ContentType": "image/jpeg"},
             {"ContentLength": 100, "ContentType": "text/html"},
         ):
+            image = await self.create_image()
+            self.storage.delete_object.reset_mock()
             self.storage.head_object.return_value = metadata
             with self.assertRaises(InvalidImageUpload):
                 await self.service.complete_upload(
                     image_id=image.id, user_id=self.user_id
                 )
-            self.assertEqual(image.status, ImageStatus.PENDING)
+            self.storage.delete_object.assert_called_once_with(key=image.object_key)
+            self.assertEqual(image.status, ImageStatus.FAILED)
+            self.assertEqual(self.db.scalars(select(ImageProcessingJob)).all(), [])
+
+    async def test_rejected_upload_stays_pending_when_storage_delete_fails(self):
+        image = await self.create_image()
+        self.storage.head_object.return_value = {
+            "ContentLength": 101,
+            "ContentType": "image/jpeg",
+        }
+        self.storage.delete_object.side_effect = ClientError(
+            {"Error": {"Code": "InternalError"}}, "DeleteObject"
+        )
+        with self.assertRaises(InvalidImageUpload):
+            await self.service.complete_upload(image_id=image.id, user_id=self.user_id)
+        self.assertEqual(image.status, ImageStatus.PENDING)
 
     async def test_completion_rejects_missing_object_but_distinguishes_storage_outage(
         self,

@@ -36,3 +36,11 @@ class DressCode(str, enum.Enum):
     BLACK_TIE = "black_tie"
     WHITE_TIE = "white_tie"
     OTHER = "other"
+
+
+# Upper bounds on user input that drives per-day work and LLM prompt size.
+MAX_TRIP_DAYS = 90
+MAX_TRIP_NOTES_LENGTH = 2000
+MAX_EVENT_NOTES_LENGTH = 1000
+MAX_TRIP_EVENTS = 50
+MAX_TRIP_BAGS = 10
