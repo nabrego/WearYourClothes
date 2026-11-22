@@ -31,12 +31,9 @@ services:
   db:
     image: postgres:17
     ports:
-      # Loopback only: the database must not be reachable from other machines.
       - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_USER: postgres
-      # Override with a real secret outside local development (only applied when
-      # the data volume is first initialized).
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: wearyourclothes
     volumes:
