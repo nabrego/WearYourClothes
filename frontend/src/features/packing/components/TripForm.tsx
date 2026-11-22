@@ -5,6 +5,7 @@ import { humanize } from '../../../lib/format'
 import { ACTIVITY_TYPES, BAG_TYPES, DRESS_CODES, EVENT_SETTINGS } from '../constants'
 import { useDestinationSearch } from '../hooks/usePacking'
 import type { Destination } from '../hooks/usePacking'
+import { actions, button, buttonQuiet, buttonSecondary, check, checkInput, errorBox, field, fieldRow, form } from '../../../components/ui'
 
 const placeName = (place: Destination) =>
   [place.name, place.admin1, place.country].filter(Boolean).join(', ')
@@ -18,19 +19,19 @@ function CitySearch({ value, onChange }: {
 
   if (value) {
     return (
-      <div className="field">
+      <div className={field}>
         Destination
-        <div className="chosen-place">
+        <div className="flex justify-between gap-4">
           <span>{placeName(value)}</span>
-          <button type="button" className="button-quiet" onClick={() => onChange(null)}>Change</button>
+          <button type="button" className={buttonQuiet} onClick={() => onChange(null)}>Change</button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="field">
-      <label className="field">
+    <div className={field}>
+      <label className={field}>
         Destination
         <input
           value={text}
@@ -42,10 +43,10 @@ function CitySearch({ value, onChange }: {
       </label>
       {error && <ErrorNotice error={error} />}
       {matches && matches.length > 0 && (
-        <ul className="city-results">
+        <ul className="border-l border-dark pl-3">
           {matches.map((place) => (
             <li key={place.id}>
-              <button type="button" className="button-quiet" onClick={() => onChange(place)}>
+              <button type="button" className={buttonQuiet} onClick={() => onChange(place)}>
                 {placeName(place)}
               </button>
             </li>
@@ -67,28 +68,28 @@ function EventFields({ index, minDate, maxDate, onRemove }: {
   onRemove: () => void
 }) {
   return (
-    <fieldset className="event">
+    <fieldset className="grid gap-3 border-t border-dark py-3.5">
       <legend>Event details</legend>
-      <div className="field-row">
-        <label className="field">
+      <div className={fieldRow}>
+        <label className={field}>
           Name
           <input name={`event-name-${index}`} required maxLength={100} />
         </label>
-        <label className="field">
+        <label className={field}>
           Date (optional)
           <input name={`event-date-${index}`} type="date" min={minDate} max={maxDate} />
         </label>
       </div>
-      <div className="field-row">
-        <label className="field">
+      <div className={fieldRow}>
+        <label className={field}>
           Activity
           <select name={`event-activity-${index}`} defaultValue="general"><Options values={ACTIVITY_TYPES} /></select>
         </label>
-        <label className="field">
+        <label className={field}>
           Setting
           <select name={`event-setting-${index}`} defaultValue="unknown"><Options values={EVENT_SETTINGS} /></select>
         </label>
-        <label className="field">
+        <label className={field}>
           Dress code
           <select name={`event-dress-${index}`} defaultValue="">
             <option value="">Not set</option>
@@ -96,7 +97,7 @@ function EventFields({ index, minDate, maxDate, onRemove }: {
           </select>
         </label>
       </div>
-      <button type="button" className="button-quiet" onClick={onRemove}>Remove event</button>
+      <button type="button" className={buttonQuiet} onClick={onRemove}>Remove event</button>
     </fieldset>
   )
 }
@@ -149,46 +150,46 @@ export function TripForm({ busy, error, onSubmit }: {
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label className="field">
+    <form className={form} onSubmit={submit}>
+      <label className={field}>
         Trip name
         <input name="name" required maxLength={100} />
       </label>
       <CitySearch value={destination} onChange={setDestination} />
-      <div className="field-row">
-        <label className="field">
+      <div className={fieldRow}>
+        <label className={field}>
           Arrival
           <input type="date" required value={arrival} onChange={(event) => setArrival(event.target.value)} />
         </label>
-        <label className="field">
+        <label className={field}>
           Departure
           <input type="date" required min={arrival} value={departure} onChange={(event) => setDeparture(event.target.value)} />
         </label>
       </div>
 
-      <fieldset className="choices">
-        <legend>Bags</legend>
+      <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+        <legend className="float-left w-full">Bags</legend>
         {BAG_TYPES.map((bag) => (
-          <label key={bag} className="check">
-            <input type="checkbox" checked={bags.includes(bag)} onChange={() => toggleBag(bag)} />
+          <label key={bag} className={check}>
+            <input type="checkbox" className={checkInput} checked={bags.includes(bag)} onChange={() => toggleBag(bag)} />
             {humanize(bag)}
           </label>
         ))}
       </fieldset>
 
-      <label className="check">
-        <input type="checkbox" checked={laundry} onChange={(event) => setLaundry(event.target.checked)} />
+      <label className={check}>
+        <input type="checkbox" className={checkInput} checked={laundry} onChange={(event) => setLaundry(event.target.checked)} />
         Laundry available
       </label>
       {laundry && (
-        <label className="field">
+        <label className={field}>
           Days between washes (optional)
           <input name="laundry_interval" type="number" min="1" step="1" />
         </label>
       )}
 
       <div>
-        <h2>Events</h2>
+        <h2 className="mb-2">Events</h2>
         {eventIds.map((id) => (
           <EventFields
             key={id}
@@ -200,7 +201,7 @@ export function TripForm({ busy, error, onSubmit }: {
         ))}
         <button
           type="button"
-          className="button-secondary"
+          className={buttonSecondary}
           onClick={() => {
             setEventIds([...eventIds, nextEventId])
             setNextEventId(nextEventId + 1)
@@ -210,15 +211,15 @@ export function TripForm({ busy, error, onSubmit }: {
         </button>
       </div>
 
-      <label className="field">
+      <label className={field}>
         Notes (optional)
         <textarea name="notes" rows={3} maxLength={2000} />
       </label>
 
-      {problem && <p className="error" role="alert">{problem}</p>}
+      {problem && <p className={errorBox} role="alert">{problem}</p>}
       {Boolean(error) && <ErrorNotice error={error} />}
-      <div className="actions">
-        <button type="submit" className="button" disabled={busy}>Get packing list</button>
+      <div className={actions}>
+        <button type="submit" className={button} disabled={busy}>Get packing list</button>
       </div>
     </form>
   )

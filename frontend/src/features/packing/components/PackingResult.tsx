@@ -5,6 +5,8 @@ import { useClothingItems } from '../../../lib/queries'
 import type { ClothingItem } from '../../../lib/types'
 import type { Essential, PackedItem, PackingResponse, Placement, Trip, TripEvent } from '../hooks/usePacking'
 import { WeatherSummary } from './WeatherSummary'
+import { breakdown, breakdownImage, breakdownRow, hint, plainList, stack } from '../../../components/ui'
+import { cn } from '../../../lib/cn'
 
 const SUMMARY: Record<PackingResponse['status'], string> = {
   complete: 'Your packing list is ready.',
@@ -66,32 +68,32 @@ function EventOutfits({
   return (
     <div>
       <h2>For your events</h2>
-      <ul className="event-outfits">
+      <ul className="grid gap-5">
         {outfits.map(({ event, items, extras }) => (
           <li key={event.id}>
-            <p className="event-title">
+            <p className="mt-0 mb-2">
               <strong>{event.name}</strong>
-              <span className="hint">
+              <span className={hint}>
                 {' '}
                 {humanize(event.activity_type.toLowerCase())}
                 {event.event_date ? ` · ${formatDay(event.event_date)}` : ''}
               </span>
             </p>
             {items.length > 0 && (
-              <ul className="outfit-row">
+              <ul className="flex flex-wrap gap-3">
                 {items.map(({ item_id }) => {
                   const item = wardrobe.find(({ id }) => id === item_id)
                   return (
-                    <li key={item_id}>
+                    <li key={item_id} className="grid w-24 gap-1">
                       {item && <ItemImage item={item} />}
-                      <span className="hint">{item?.name ?? `Item ${item_id}`}</span>
+                      <span className={cn(hint, 'text-[0.85rem] leading-[1.3]')}>{item?.name ?? `Item ${item_id}`}</span>
                     </li>
                   )
                 })}
               </ul>
             )}
             {extras.length > 0 && (
-              <p className="hint">Also bring: {extras.map(({ name }) => name).join(', ')}.</p>
+              <p className={hint}>Also bring: {extras.map(({ name }) => name).join(', ')}.</p>
             )}
           </li>
         ))}
@@ -108,11 +110,11 @@ export function PackingResult({ response, trip }: { response: PackingResponse; t
   const essentials = result?.essentials ?? []
 
   return (
-    <section className="stack">
+    <section className={stack}>
       <div>
         <p>{SUMMARY[response.status]}</p>
         {missing.length > 0 && (
-          <ul className="plain-list">{missing.map((input) => <li key={input}>{humanize(input)}</li>)}</ul>
+          <ul className={plainList}>{missing.map((input) => <li key={input}>{humanize(input)}</li>)}</ul>
         )}
       </div>
 
@@ -123,15 +125,15 @@ export function PackingResult({ response, trip }: { response: PackingResponse; t
       {result && result.unmet_requirements.length > 0 && (
         <div>
           <h2>Missing from your wardrobe</h2>
-          <ul className="missing-list">
+          <ul className="grid max-w-[68ch] gap-3.5">
             {result.unmet_requirements.map(({ requirement_id, explanation, suggestion }) => (
-              <li key={requirement_id}>
+              <li key={requirement_id} className="grid gap-0.5 border-l-2 border-mid pl-3">
                 <span>{withoutCoverage(explanation)}</span>
-                {suggestion && <span className="missing-tip">{suggestion}</span>}
+                {suggestion && <span className="text-[0.9rem] text-mid">{suggestion}</span>}
               </li>
             ))}
           </ul>
-          <p className="hint missing-footer">
+          <p className={cn(hint, 'mt-4')}>
             Already own something that fits? <Link to="/wardrobe">Add it to your wardrobe</Link> and generate the
             list again.
           </p>
@@ -143,15 +145,15 @@ export function PackingResult({ response, trip }: { response: PackingResponse; t
       {byPlacement(items, trip).map(([label, group]) => (
         <div key={label}>
           <h2>{label}</h2>
-          <ul className="breakdown">
+          <ul className={breakdown}>
             {group.map(({ item_id, explanation }) => {
               const item = wardrobe.find(({ id }) => id === item_id)
               return (
-                <li key={item_id}>
-                  {item && <ItemImage item={item} />}
+                <li key={item_id} className={breakdownRow}>
+                  {item && <ItemImage item={item} className={breakdownImage} />}
                   <div>
                     <strong>{item?.name ?? `Item ${item_id}`}</strong>
-                    <p className="hint">{explanation}</p>
+                    <p className={hint}>{explanation}</p>
                   </div>
                 </li>
               )
@@ -163,7 +165,7 @@ export function PackingResult({ response, trip }: { response: PackingResponse; t
       {essentials.length > 0 && (
         <div>
           <h2>Essentials to bring</h2>
-          <ul className="plain-list">
+          <ul className={plainList}>
             {essentials.map(({ name, quantity, explanation }) => (
               <li key={name}><strong>{quantity} × {name}.</strong> {explanation}</li>
             ))}

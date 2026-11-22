@@ -16,8 +16,8 @@ export function NewTripPage() {
     })
 
   return (
-    <div className="narrow">
-      <h1>Plan a trip</h1>
+    <div className="max-w-[620px]">
+      <h1 className="mb-6">Plan a trip</h1>
       <TripForm busy={createTrip.isPending} error={createTrip.error} onSubmit={start} />
     </div>
   )

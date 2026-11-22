@@ -7,6 +7,8 @@ import { useCalendarEntries, useClothingItems, useOutfits } from '../../../lib/q
 import type { CalendarEntry, ClothingItem, Outfit } from '../../../lib/types'
 import { byCategory } from '../categories'
 import { OutfitDialog } from './OutfitDialog'
+import { buttonSecondary, controls, pageBar } from '../../../components/ui'
+import { cn } from '../../../lib/cn'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -34,18 +36,21 @@ function DayCell({ date, day, isToday, onOpen }: {
   return (
     <button
       type="button"
-      className={isToday ? 'day day-today' : 'day'}
+      className={cn(
+        'flex min-h-28 flex-col items-stretch gap-1.5 rounded-xs border bg-black p-1.5 text-left text-light max-sm:min-h-18 max-sm:p-0.75',
+        isToday ? 'border-light' : 'border-dark hover:border-mid',
+      )}
       aria-label={`${fullDate}: ${day ? 'view outfit' : 'add outfit'}`}
       onClick={onOpen}
     >
-      <span className="day-number">{date.getDate()}</span>
+      <span className={cn(isToday && 'font-bold')}>{date.getDate()}</span>
       {day && (
         <span
-          className="day-outfit"
+          className="grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-0.75 max-sm:grid-cols-[repeat(min(var(--columns),2),minmax(0,1fr))] max-sm:gap-0.5"
           style={{ '--columns': columnsFor(day.outfit.clothing_items.length) } as CSSProperties}
         >
           {[...day.outfit.clothing_items].sort(byCategory).map((item) => (
-            <ItemImage key={item.id} item={item} />
+            <ItemImage key={item.id} item={item} className="rounded-xs text-[0px]" />
           ))}
         </span>
       )}
@@ -80,16 +85,16 @@ function Calendar({ entries, outfits, items }: {
 
   return (
     <>
-      <div className="month-bar">
+      <div className={pageBar}>
         <h1>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h1>
-        <div className="month-controls">
-          <button type="button" className="button-secondary" onClick={() => shiftMonth(-1)}>Previous</button>
-          <button type="button" className="button-secondary" onClick={() => shiftMonth(1)}>Next</button>
+        <div className={controls}>
+          <button type="button" className={buttonSecondary} onClick={() => shiftMonth(-1)}>Previous</button>
+          <button type="button" className={buttonSecondary} onClick={() => shiftMonth(1)}>Next</button>
         </div>
       </div>
 
-      <div className="calendar">
-        {WEEKDAYS.map((name) => <div key={name} className="weekday">{name}</div>)}
+      <div className="grid grid-cols-7 gap-1">
+        {WEEKDAYS.map((name) => <div key={name} className="pb-1 text-mid max-sm:text-base">{name}</div>)}
         {Array.from({ length: month.getDay() }, (_, i) => <div key={`blank-${i}`} />)}
         {daysInMonth(month).map((date) => {
           const iso = toIsoDate(date)

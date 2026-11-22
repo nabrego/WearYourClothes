@@ -5,6 +5,8 @@ import { humanize } from '../../../lib/format'
 import { useDeleteTrip, useLatestPacking, usePackingRun, useRunPacking, useTrip } from '../hooks/usePacking'
 import { dateRange } from '../format'
 import { PackingResult } from './PackingResult'
+import { actions, button, buttonQuiet, buttonSecondary, hint, stack } from '../../../components/ui'
+import { cn } from '../../../lib/cn'
 
 export function TripPage() {
   const tripId = Number(useParams().tripId)
@@ -27,9 +29,9 @@ export function TripPage() {
     : null
 
   return (
-    <div className="stack">
+    <div className={stack}>
       <div>
-        <Link to="/packing" className="back-link">All trips</Link>
+        <Link to="/packing" className="mb-3 inline-block text-mid">All trips</Link>
         <h1>{trip.data.name}</h1>
         <p>
           {trip.data.destination_name}, {dateRange(trip.data.arrival_date, trip.data.departure_date)}.
@@ -47,14 +49,14 @@ export function TripPage() {
           {run.error && <ErrorNotice error={run.error} />}
           {packing.data ? (
             <div>
-              {generatedOn && <p className="hint">Generated {generatedOn}.</p>}
+              {generatedOn && <p className={hint}>Generated {generatedOn}.</p>}
               <PackingResult response={packing.data} trip={trip.data} />
             </div>
           ) : (
             <p>No packing list for this trip yet.</p>
           )}
-          <div className="actions">
-            <button type="button" className="button" onClick={() => runPacking.mutate(tripId)}>
+          <div className={actions}>
+            <button type="button" className={button} onClick={() => runPacking.mutate(tripId)}>
               {packing.data ? 'Generate again' : 'Get packing list'}
             </button>
           </div>
@@ -63,26 +65,26 @@ export function TripPage() {
 
       {/* Hidden while a packing list is being built: deleting would make that run fail. */}
       {!run.isRunning && (
-        <section className="danger-zone">
+        <section className="border-t border-dark pt-5">
           {confirmingDelete ? (
             <>
               <p>Delete this trip and its packing lists? This can't be undone.</p>
               {deleteTrip.error && <ErrorNotice error={deleteTrip.error} />}
-              <div className="actions">
+              <div className={cn(actions, 'mt-3')}>
                 <button
                   type="button"
-                  className="button"
+                  className={button}
                   onClick={() => deleteTrip.mutate(tripId, { onSuccess: () => navigate('/packing', { replace: true }) })}
                 >
                   Delete trip
                 </button>
-                <button type="button" className="button-secondary" onClick={() => setConfirmingDelete(false)}>
+                <button type="button" className={buttonSecondary} onClick={() => setConfirmingDelete(false)}>
                   Cancel
                 </button>
               </div>
             </>
           ) : (
-            <button type="button" className="button-quiet" onClick={() => setConfirmingDelete(true)}>
+            <button type="button" className={buttonQuiet} onClick={() => setConfirmingDelete(true)}>
               Delete trip
             </button>
           )}

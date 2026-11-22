@@ -8,6 +8,8 @@ import { buildItemStats, sortItemStats } from '../../../lib/stats'
 import type { ItemSort } from '../../../lib/stats'
 import type { ClothingItem } from '../../../lib/types'
 import { ItemFormDialog } from './ItemFormDialog'
+import { button, controls, hint, pageBar } from '../../../components/ui'
+import { cn } from '../../../lib/cn'
 
 const SORTS: ItemSort[] = ['newest', 'most_worn', 'least_worn', 'price_asc', 'price_desc']
 
@@ -30,28 +32,28 @@ export function WardrobePage() {
 
   return (
     <>
-      <div className="month-bar">
+      <div className={pageBar}>
         <h1>Wardrobe</h1>
-        <div className="month-controls">
+        <div className={controls}>
           {sorted.length > 1 && <SortSelect options={SORTS} value={sort} onChange={setSort} />}
-          <button type="button" className="button" onClick={() => setAdding(true)}>Add item</button>
+          <button type="button" className={button} onClick={() => setAdding(true)}>Add item</button>
         </div>
       </div>
 
       {sorted.length === 0 ? (
         <p>Your wardrobe is empty. Add your first item to start logging outfits.</p>
       ) : (
-        <ul className="wardrobe-grid">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4.5 gap-y-7">
           {sorted.map(({ item, lastWorn }) => (
             <li key={item.id}>
-              <button type="button" className="wardrobe-item" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)}>
+              <button type="button" className="group grid w-full content-start rounded-xs text-left" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)}>
                 <ItemImage item={item} />
-                <strong>
+                <strong className="mt-2 font-semibold underline-offset-3 group-hover:underline">
                   {item.name}
-                  {item.status !== 'active' && <span className="hint"> ({item.status})</span>}
+                  {item.status !== 'active' && <span className={cn(hint, 'font-normal')}> ({item.status})</span>}
                 </strong>
                 <span>{item.purchase_price === null ? 'No price' : formatMoney(Number(item.purchase_price))}</span>
-                <span className="hint">{lastWorn === null ? 'Never worn' : `Last worn ${formatDay(lastWorn)}`}</span>
+                <span className={hint}>{lastWorn === null ? 'Never worn' : `Last worn ${formatDay(lastWorn)}`}</span>
               </button>
             </li>
           ))}

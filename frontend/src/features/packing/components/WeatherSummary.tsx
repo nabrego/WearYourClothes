@@ -1,10 +1,13 @@
 import { formatDay, fromIsoDate } from '../../../lib/format'
 import type { DailyWeather } from '../hooks/usePacking'
+import { hint } from '../../../components/ui'
 
 // Match the requirement builder: this chance or amount of rain counts as rain.
 const RAIN_PERCENT = 40
 const RAIN_MM = 1
 const SHOWER_PERCENT = 20
+
+const NOTICE = 'mb-3 border-l-2 border-mid pl-3'
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -39,7 +42,7 @@ const CONDITION_LABEL: Record<Condition, string> = {
 function ConditionIcon({ kind }: { kind: Condition }) {
   const cloud = <path d="M7 17h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 10.1 3.5 3.5 0 0 0 7 17Z" />
   return (
-    <svg className="weather-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="size-7 fill-none stroke-current stroke-[1.5]" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
       {kind === 'dry' && (
         <>
           <circle cx="12" cy="12" r="4" />
@@ -67,31 +70,31 @@ export function WeatherSummary({ days, missing }: { days: DailyWeather[]; missin
     <div>
       <h2>Weather</h2>
       {typical > 0 && (
-        <p className="notice">
+        <p className={NOTICE}>
           {typical === days.length ? 'Based on' : `${typical} of ${days.length} days are based on`} typical
           weather for these dates, not a forecast. Check again closer to your trip.
         </p>
       )}
       {missing.length > 0 && (
-        <p className="notice">No weather data for {missing.map(formatDay).join(', ')}.</p>
+        <p className={NOTICE}>No weather data for {missing.map(formatDay).join(', ')}.</p>
       )}
       {days.length > 0 && (
-        <ul className="weather-days">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-3">
           {days.map((day) => {
             const kind = condition(day)
             const date = fromIsoDate(day.date)
             const chance = day.precipitation_probability_percent
             return (
-              <li key={day.date} className="weather-day">
+              <li key={day.date} className="grid gap-1 border-t border-dark pt-2.5">
                 <span>
-                  <strong>{weekday.format(date)}</strong> <span className="hint">{shortDay.format(date)}</span>
+                  <strong>{weekday.format(date)}</strong> <span className={hint}>{shortDay.format(date)}</span>
                 </span>
                 <ConditionIcon kind={kind} />
-                <span className="weather-temps">
+                <span className="text-[1.3rem] tabular-nums">
                   {temperature(day.temperature_max_c, fahrenheit)}
-                  <span className="hint"> / {temperature(day.temperature_min_c, fahrenheit)}</span>
+                  <span className={hint}> / {temperature(day.temperature_min_c, fahrenheit)}</span>
                 </span>
-                <span className="hint">
+                <span className={hint}>
                   {CONDITION_LABEL[kind]}
                   {chance !== null && chance > 0 ? ` · ${Math.round(chance)}%` : ''}
                 </span>

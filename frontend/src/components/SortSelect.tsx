@@ -7,7 +7,7 @@ export function SortSelect({ options, value, onChange }: {
   onChange: (sort: ItemSort) => void
 }) {
   return (
-    <select aria-label="Sort by" value={value} onChange={(event) => onChange(event.target.value as ItemSort)}>
+    <select aria-label="Sort by" className="w-auto" value={value} onChange={(event) => onChange(event.target.value as ItemSort)}>
       {options.map((option) => <option key={option} value={option}>{SORT_LABELS[option]}</option>)}
     </select>
   )

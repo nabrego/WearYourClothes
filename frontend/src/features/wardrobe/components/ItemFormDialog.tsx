@@ -11,6 +11,7 @@ import type { ClothingItem } from '../../../lib/types'
 import { ACCEPTED_IMAGE_TYPES, FORMALITIES, STATUSES, TYPES_BY_CATEGORY, WARMTH_LEVELS, categoryOf } from '../constants'
 import { useImageUpload } from '../hooks/useImageUpload'
 import type { ImageRecord } from '../hooks/useImageUpload'
+import { actions, button, field, fieldRow, form, hint } from '../../../components/ui'
 
 function imageStatusText(image: ImageRecord | undefined, isUploading: boolean, editing: boolean, suggestion?: string): string {
   if (isUploading) return 'Uploading your photo.'
@@ -92,13 +93,13 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
 
   return (
     <Dialog title={item ? `Edit ${item.name}` : 'Add a clothing item'} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
+      <form className={form} onSubmit={submit}>
         {item && !preview && (
-          <div className="current-photo">
+          <div className="w-40">
             <ItemImage item={item} />
           </div>
         )}
-        <label className="field">
+        <label className={field}>
           {editing ? 'Replace photo (optional)' : 'Photo'}
           <input
             type="file"
@@ -113,16 +114,16 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
             }}
           />
         </label>
-        {preview && <img className="upload-preview" src={preview} alt="Selected clothing item" />}
-        <p className="hint" role="status">{imageStatusText(image, isUploading, editing, suggestion)}</p>
+        {preview && <img className="max-h-[220px] max-w-full justify-self-start object-contain" src={preview} alt="Selected clothing item" />}
+        <p className={hint} role="status">{imageStatusText(image, isUploading, editing, suggestion)}</p>
         {uploadError && <ErrorNotice error={uploadError} />}
 
-        <label className="field">
+        <label className={field}>
           Name
           <input name="name" required maxLength={100} defaultValue={item?.name} />
         </label>
         {(classifierFinished || (editing && !file)) && (
-          <label className="field">
+          <label className={field}>
             Type
             <select required value={clothingType} onChange={(event) => setChosenType(event.target.value)}>
               <option value="" disabled>Choose a type</option>
@@ -134,7 +135,7 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
             </select>
           </label>
         )}
-        <label className="field">
+        <label className={field}>
           Price paid
           <input
             name="purchase_price"
@@ -146,15 +147,15 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
             defaultValue={item?.purchase_price ?? undefined}
           />
         </label>
-        <div className="field-row">
-          <label className="field">
+        <div className={fieldRow}>
+          <label className={field}>
             Warmth
             <select name="warmth_level" defaultValue={item?.warmth_level ?? ''}>
               <option value="">Not set</option>
               {WARMTH_LEVELS.map((level) => <option key={level} value={level}>{humanize(level)}</option>)}
             </select>
           </label>
-          <label className="field">
+          <label className={field}>
             Formality
             <select name="formality" defaultValue={item?.formality ?? ''}>
               <option value="">Not set</option>
@@ -162,7 +163,7 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
             </select>
           </label>
           {item && (
-            <label className="field">
+            <label className={field}>
               Status
               <select name="status" defaultValue={item.status}>
                 {STATUSES.map((status) => <option key={status} value={status}>{humanize(status)}</option>)}
@@ -171,12 +172,12 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
           )}
         </div>
         {item && (
-          <p className="hint">Retired and donated items stay in your history but can't be added to new outfits.</p>
+          <p className={hint}>Retired and donated items stay in your history but can't be added to new outfits.</p>
         )}
 
         {save.error && <ErrorNotice error={save.error} />}
-        <div className="actions">
-          <button type="submit" className="button" disabled={!photoReady || !clothingType || save.isPending}>
+        <div className={actions}>
+          <button type="submit" className={button} disabled={!photoReady || !clothingType || save.isPending}>
             {save.isPending ? 'Saving' : photoReady || !image ? savingLabel : 'Waiting for photo'}
           </button>
         </div>
