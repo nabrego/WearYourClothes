@@ -92,18 +92,11 @@ def open_image(
         raise InvalidImageError("Image could not be decoded") from exc
 
 
-def composite_cutout_on_white(
-    *,
-    image: PILImage.Image,
-) -> PILImage.Image:
-    from rembg import remove
+CLASSIFICATION_MAX_SIDE = 1024
 
-    result = remove(image)
 
-    if not isinstance(result, PILImage.Image):
-        raise TypeError("Expected rembg to return a Pillow image")
-
-    result = result.convert("RGBA")
-    background = PILImage.new("RGBA", result.size, "white")
-
-    return PILImage.alpha_composite(background, result).convert("RGB")
+def prepare_for_classification(*, image: PILImage.Image) -> PILImage.Image:
+    image = image.copy()
+    image.thumbnail((CLASSIFICATION_MAX_SIDE, CLASSIFICATION_MAX_SIDE))
+    background = PILImage.new("RGBA", image.size, "white")
+    return PILImage.alpha_composite(background, image.convert("RGBA")).convert("RGB")

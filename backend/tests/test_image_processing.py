@@ -101,7 +101,7 @@ class ImageProcessorTests(unittest.IsolatedAsyncioTestCase):
             "src.classification.processing.open_image", side_effect=self.open_original
         )
         self.analysis_patch = patch(
-            "src.classification.processing.composite_cutout_on_white",
+            "src.classification.processing.prepare_for_classification",
             side_effect=self.make_analysis,
         )
         self.open_mock = self.open_patch.start()

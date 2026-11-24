@@ -20,4 +20,4 @@ class ImageDownloadError(ImageProcessingError):
 
 
 class ImageClassificationError(ImageProcessingError):
-    """Background removal, inference, or its output was invalid."""
+    """Preprocessing, inference, or its output was invalid."""

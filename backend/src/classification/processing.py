@@ -15,7 +15,7 @@ from src.classification.exceptions import (
     ImageDownloadError,
     InvalidImageError,
 )
-from src.classification.utils import composite_cutout_on_white, open_image
+from src.classification.utils import open_image, prepare_for_classification
 from src.clothing_items.constants import TYPE_CATEGORY
 from src.images.constants import ClassificationStatus, ImageStatus
 from src.images.models import Image
@@ -173,7 +173,7 @@ class ImageProcessor:
             stage = "classification"
             try:
                 classification_image = await run_in_threadpool(
-                    composite_cutout_on_white, image=original
+                    prepare_for_classification, image=original
                 )
                 clothing_type, score = await run_in_threadpool(
                     self.classifier.classify, image=classification_image
