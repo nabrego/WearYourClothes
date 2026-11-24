@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSignOut } from '../features/auth/hooks/useSignOut'
 import { buttonQuiet } from './ui'
 import { cn } from '../lib/cn'
+import { ErrorBoundary } from './ErrorScreen'
 
 const LINKS = [
   { to: '/', label: 'Calendar' },
@@ -12,6 +13,7 @@ const LINKS = [
 
 export function AppShell() {
   const signOut = useSignOut()
+  const { pathname } = useLocation()
 
   return (
     <div className="mx-auto max-w-[1120px] px-6 pb-20 max-sm:px-4">
@@ -27,7 +29,10 @@ export function AppShell() {
         </button>
       </header>
       <main>
-        <Outlet />
+        {/* Keyed by page, so leaving a crashed page clears the error. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   )

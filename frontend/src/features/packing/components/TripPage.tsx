@@ -7,6 +7,9 @@ import { dateRange } from '../format'
 import { PackingResult } from './PackingResult'
 import { actions, button, buttonQuiet, buttonSecondary, hint, stack } from '../../../components/ui'
 import { cn } from '../../../lib/cn'
+import { ErrorScreen } from '../../../components/ErrorScreen'
+
+const ALL_TRIPS = { to: '/packing', label: 'All trips' }
 
 export function TripPage() {
   const tripId = Number(useParams().tripId)
@@ -18,10 +21,11 @@ export function TripPage() {
   const navigate = useNavigate()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
+  if (!Number.isInteger(tripId)) return <ErrorScreen kind="not_found" back={ALL_TRIPS} />
   if (deleteTrip.isPending || deleteTrip.isSuccess) return <PageLoader label="Deleting your trip" />
 
   const error = trip.error ?? packing.error
-  if (error) return <ErrorNotice error={error} />
+  if (error) return <ErrorScreen error={error} back={ALL_TRIPS} />
   if (!trip.data || packing.data === undefined) return <PageLoader label="Loading your trip" />
 
   const generatedOn = packing.data?.created_at

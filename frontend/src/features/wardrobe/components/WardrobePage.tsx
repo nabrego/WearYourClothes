@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ItemImage } from '../../../components/ItemImage'
 import { SortSelect } from '../../../components/SortSelect'
-import { ErrorNotice, PageLoader } from '../../../components/Status'
+import { ErrorScreen } from '../../../components/ErrorScreen'
+import { PageLoader } from '../../../components/Status'
 import { formatDay, formatMoney, toIsoDate } from '../../../lib/format'
 import { useClothingItems, useOutfits } from '../../../lib/queries'
 import { buildItemStats, sortItemStats } from '../../../lib/stats'
@@ -27,7 +28,7 @@ export function WardrobePage() {
   )
 
   const error = items.error ?? outfits.error
-  if (error) return <ErrorNotice error={error} />
+  if (error) return <ErrorScreen error={error} />
   if (!items.data || !outfits.data) return <PageLoader label="Loading your wardrobe" />
 
   return (

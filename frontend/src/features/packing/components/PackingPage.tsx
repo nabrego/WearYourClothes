@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ErrorNotice, PageLoader } from '../../../components/Status'
+import { ErrorScreen } from '../../../components/ErrorScreen'
+import { PageLoader } from '../../../components/Status'
 import { dateRange } from '../format'
 import { useTrips } from '../hooks/usePacking'
 import { button, hint, pageBar } from '../../../components/ui'
@@ -7,7 +8,7 @@ import { button, hint, pageBar } from '../../../components/ui'
 export function PackingPage() {
   const { data: trips, error } = useTrips()
 
-  if (error) return <ErrorNotice error={error} />
+  if (error) return <ErrorScreen error={error} />
   if (!trips) return <PageLoader label="Loading your trips" />
 
   return (

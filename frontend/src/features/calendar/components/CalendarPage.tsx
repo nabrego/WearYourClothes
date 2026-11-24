@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { ErrorNotice, PageLoader } from '../../../components/Status'
+import { ErrorScreen } from '../../../components/ErrorScreen'
+import { PageLoader } from '../../../components/Status'
 import { ItemImage } from '../../../components/ItemImage'
 import { fromIsoDate, toIsoDate } from '../../../lib/format'
 import { useCalendarEntries, useClothingItems, useOutfits } from '../../../lib/queries'
@@ -129,7 +130,7 @@ export function CalendarPage() {
   const items = useClothingItems()
 
   const error = entries.error ?? outfits.error ?? items.error
-  if (error) return <ErrorNotice error={error} />
+  if (error) return <ErrorScreen error={error} />
   if (!entries.data || !outfits.data || !items.data) return <PageLoader label="Loading your calendar" />
   return <Calendar entries={entries.data} outfits={outfits.data} items={items.data} />
 }

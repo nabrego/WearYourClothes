@@ -1,5 +1,6 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { ErrorScreen } from './components/ErrorScreen'
 import { AuthGate } from './features/auth/components/AuthGate'
 import { CalendarPage } from './features/calendar/components/CalendarPage'
 import { DashboardPage } from './features/dashboard/components/DashboardPage'
@@ -20,7 +21,7 @@ function App() {
             <Route path="packing/new" element={<NewTripPage />} />
             <Route path="packing/:tripId" element={<TripPage />} />
             <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<ErrorScreen kind="not_found" />} />
           </Route>
         </Routes>
       </BrowserRouter>
