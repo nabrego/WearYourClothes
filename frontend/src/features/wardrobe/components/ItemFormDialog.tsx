@@ -172,7 +172,7 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
           )}
         </div>
         {item && (
-          <p className={hint}>Retired and donated items stay in your history but can't be added to new outfits.</p>
+          <p className={hint}>Sold, donated, and discarded items stay in your history but can't be added to new outfits.</p>
         )}
 
         {save.error && <ErrorNotice error={save.error} />}

@@ -85,7 +85,7 @@ class TripSnapshot(BaseModel):
 class WardrobeItemSnapshot(BaseModel):
     """One eligible garment.
 
-    The loader must enforce ownership and exclude retired or donated items.
+    The loader must enforce ownership and exclude sold, donated, or discarded items.
     """
 
     id: int = Field(gt=0)

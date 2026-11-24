@@ -145,5 +145,6 @@ class Formality(str, enum.Enum):
 
 class ClothingStatus(str, enum.Enum):
     ACTIVE = "active"
-    RETIRED = "retired"
+    SOLD = "sold"
     DONATED = "donated"
+    DISCARDED = "discarded"

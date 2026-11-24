@@ -52,7 +52,7 @@ export const UTILIZATION_MONTHS = 12
 /**
  * For each month, how many distinct items were worn out of the items owned then.
  *
- * Owned means still active, or worn that month. Retired and donated items don't record
+ * Owned means still active, or worn that month. Sold, donated, and discarded items don't record
  * when they left, so they only count toward the months they were actually worn.
  */
 export function monthlyUtilization(items: ClothingItem[], outfits: Outfit[], today: string): MonthUtilization[] {

@@ -13,7 +13,7 @@ export function categoryOf(clothingType: string): string | undefined {
   return Object.keys(TYPES_BY_CATEGORY).find((category) => TYPES_BY_CATEGORY[category].includes(clothingType))
 }
 
-export const STATUSES = ['active', 'retired', 'donated']
+export const STATUSES = ['active', 'sold', 'donated', 'discarded']
 export const WARMTH_LEVELS = ['light', 'medium', 'heavy']
 export const FORMALITIES = ['casual', 'athletic', 'business', 'formal']
 

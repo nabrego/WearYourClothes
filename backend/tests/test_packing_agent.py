@@ -848,7 +848,7 @@ class GraphTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(payload["preferred_outfits"][0]["wear_count"], 1)
 
     async def test_inactive_clothes_are_filtered_and_shortage_is_partial(self):
-        self.get_items.return_value[1].status = ClothingStatus.RETIRED
+        self.get_items.return_value[1].status = ClothingStatus.SOLD
         self.get_items.return_value[2].status = ClothingStatus.DONATED
         draft = valid_draft()
         draft.items = [i for i in draft.items if i.item_id not in (2, 3)]
