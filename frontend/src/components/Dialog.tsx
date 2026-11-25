@@ -20,7 +20,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   return (
     <dialog
       ref={ref}
-      className="m-auto w-[min(680px,calc(100vw-32px))] overflow-hidden rounded-md border border-mid bg-black p-0 text-light backdrop:bg-black/70"
+      className="m-auto w-[min(680px,calc(100vw-32px))] overflow-clip rounded-md border border-mid bg-black p-0 text-light backdrop:bg-black/70"
       aria-label={title}
       onClose={onClose}
 

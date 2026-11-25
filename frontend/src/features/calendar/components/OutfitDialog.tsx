@@ -26,7 +26,8 @@ function ItemPicker({ items, selected, onToggle }: {
             <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
               {group.map((item) => (
                 <label key={item.id} className={cn(
-                    'grid cursor-pointer content-start gap-1 rounded-xs border p-1.25 wrap-anywhere has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-light',
+                    // Relative so the hidden checkbox stays in the tile. Otherwise focusing it scrolls the dialog box.
+                    'relative grid cursor-pointer content-start gap-1 rounded-xs border p-1.25 wrap-anywhere has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-light',
                     selected.has(item.id) ? 'border-light outline outline-light' : 'border-dark',
                   )}>
                   <input type="checkbox" className="absolute opacity-0" checked={selected.has(item.id)} onChange={() => onToggle(item.id)} />
