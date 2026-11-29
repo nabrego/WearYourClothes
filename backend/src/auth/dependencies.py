@@ -58,12 +58,15 @@ CurrentSession = Annotated[LoginSession, Depends(get_current_session)]
 
 
 async def get_current_user(
+    request: Request,
     login_session: CurrentSession, session: Annotated[AsyncSession, Depends(get_db)]
 ) -> User:
     user = await session.get(User, login_session.user_id)
 
     if user is None:
         raise NotAuthenticated()
+
+    request.state.user_id = user.id
 
     return user
 

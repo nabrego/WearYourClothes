@@ -15,11 +15,13 @@ from src.auth.oauth import oauth
 from src.auth.schemas import CSRFTokenResponse
 from src.auth.service import AuthService
 from src.config import settings
+from src.rate_limit import limiter
 
 auth_router = APIRouter()
 
 
 @auth_router.get("/google/login", status_code=status.HTTP_200_OK)
+@limiter.limit("10/minute;50/hour")
 async def google_login(request: Request):
     return await oauth.google.authorize_redirect(
         request,
@@ -31,6 +33,7 @@ async def google_login(request: Request):
     "/google/callback",
     status_code=status.HTTP_303_SEE_OTHER,
 )
+@limiter.limit("10/minute;50/hour")
 async def google_callback(
     request: Request,
     service: Annotated[AuthService, Depends(get_auth_service)],

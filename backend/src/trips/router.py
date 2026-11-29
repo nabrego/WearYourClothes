@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.agent import run_packing_agent
 from src.ai.runtime import PackingContext
 from src.auth.dependencies import CurrentUser
 from src.database import get_db
+from src.rate_limit import limiter, user_key
 from src.trips.dependencies import get_trips_service
 from src.trips.exceptions import (
     PackingRecommendationSaveError,
@@ -112,7 +113,9 @@ async def delete_trip(
     status_code=status.HTTP_200_OK,
     response_model=PackingRecommendationResponse,
 )
+@limiter.limit("5/minute;30/day", key_func=user_key)
 async def create_packing_recommendation(
+    request: Request,
     trip_id: Annotated[int, Path(gt=0)],
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db)],
@@ -123,7 +126,6 @@ async def create_packing_recommendation(
         context=PackingContext(user_id=current_user.id, session=session),
     )
     outcome = PackingRecommendationResponse(
-        # The graph always ends in a final status; "running" here would be a bug.
         status=state.status if state.status != "running" else "failed",
         missing_inputs=state.missing_inputs,
         warnings=state.warnings,

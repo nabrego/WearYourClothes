@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from src.auth.dependencies import CurrentUser
 from src.images.constants import MAX_URL_BATCH_SIZE
@@ -24,6 +24,7 @@ from src.images.schemas import (
     ImageURLResponse,
 )
 from src.images.service import ImageService
+from src.rate_limit import limiter, user_key
 
 images_router = APIRouter()
 
@@ -41,7 +42,9 @@ async def get_images(
 @images_router.post(
     "/uploads", status_code=status.HTTP_201_CREATED, response_model=ImageUploadResponse
 )
+@limiter.limit("30/minute;100/day", key_func=user_key)
 async def create_image_upload(
+    request: Request,
     image_data: ImageCreate,
     current_user: CurrentUser,
     service: Annotated[ImageService, Depends(get_images_service)],
@@ -52,7 +55,6 @@ async def create_image_upload(
         raise UnableToCreateImage() from exc
 
 
-# Declared before "/{image_id}" so "urls" is not parsed as an image id.
 @images_router.get(
     "/urls", status_code=status.HTTP_200_OK, response_model=ImageURLBatchResponse
 )

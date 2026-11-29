@@ -3,6 +3,9 @@ import time
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRouter
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.auth.config import auth_settings
@@ -13,6 +16,7 @@ from src.clothing_items.router import clothing_items_router
 from src.config import settings
 from src.images.router import images_router
 from src.outfits.router import outfits_router
+from src.rate_limit import limiter
 from src.trips.router import trips_router
 from src.users.router import users_router
 
@@ -40,6 +44,10 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=auth_settings.oauth_session_secret.get_secret_value(),
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler) # pyright: ignore[reportArgumentType]
+app.add_middleware(SlowAPIMiddleware)
 
 protected_API = APIRouter(
     prefix="/api/v1",
