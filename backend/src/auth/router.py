@@ -1,4 +1,5 @@
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import urlencode
 
 from authlib.integrations.starlette_client import OAuthError
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -10,7 +11,12 @@ from src.auth.dependencies import (
     get_auth_service,
     require_csrf_for_unsafe_methods,
 )
-from src.auth.exceptions import GoogleAuthenticationFailed, LogoutError, UnableToLogout
+from src.auth.exceptions import (
+    AccountConflictError,
+    InvalidGoogleIdentity,
+    LogoutError,
+    UnableToLogout,
+)
 from src.auth.oauth import oauth
 from src.auth.schemas import CSRFTokenResponse
 from src.auth.service import AuthService
@@ -18,6 +24,20 @@ from src.config import settings
 from src.rate_limit import limiter
 
 auth_router = APIRouter()
+
+SignInError = Literal[
+    "rate_limited", "cancelled", "google_failed", "account_conflict", "invalid_account"
+]
+
+
+def sign_in_error_redirect(code: SignInError) -> RedirectResponse:
+    """The sign-in endpoints are browser navigations, not fetches, so errors
+    send the user back to the frontend, which shows a screen for each code."""
+    query = urlencode({"auth_error": code})
+    return RedirectResponse(
+        url=f"{settings.frontend_origin}/?{query}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @auth_router.get("/google/login", status_code=status.HTTP_200_OK)
@@ -41,11 +61,19 @@ async def google_callback(
     try:
         token = await oauth.google.authorize_access_token(request)
     except OAuthError as error:
-        raise GoogleAuthenticationFailed() from error
+        cancelled = error.error == "access_denied"
+        return sign_in_error_redirect("cancelled" if cancelled else "google_failed")
 
-    google_user = token["userinfo"]
+    google_user = token.get("userinfo")
+    if not google_user:
+        return sign_in_error_redirect("google_failed")
 
-    session_token = await service.login_with_google(google_user)
+    try:
+        session_token = await service.login_with_google(google_user)
+    except AccountConflictError:
+        return sign_in_error_redirect("account_conflict")
+    except InvalidGoogleIdentity:
+        return sign_in_error_redirect("invalid_account")
 
     response = RedirectResponse(url=settings.frontend_origin, status_code=303)
 

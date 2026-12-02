@@ -37,14 +37,6 @@ class InvalidCSRFToken(HTTPException):
         )
 
 
-class GoogleAuthenticationFailed(HTTPException):
-    def __init__(self) -> None:
-        super().__init__(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Google authentication failed",
-        )
-
-
 class UnableToLogout(HTTPException):
     def __init__(self) -> None:
         super().__init__(

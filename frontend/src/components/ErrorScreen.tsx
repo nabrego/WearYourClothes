@@ -12,9 +12,19 @@ export type ErrorKind =
   | 'forbidden'
   | 'not_found'
   | 'rate_limited'
+  | 'unavailable'
   | 'server'
   | 'crash'
   | 'unknown'
+  | SignInErrorKind
+
+const SIGN_IN_ERRORS = ['rate_limited', 'cancelled', 'google_failed', 'account_conflict', 'invalid_account'] as const
+type SignInErrorCode = (typeof SIGN_IN_ERRORS)[number]
+type SignInErrorKind = `sign_in_${SignInErrorCode}`
+
+export function signInErrorKind(code: string | null): SignInErrorKind | null {
+  return SIGN_IN_ERRORS.includes(code as SignInErrorCode) ? `sign_in_${code as SignInErrorCode}` : null
+}
 
 type Action = 'retry' | 'reload' | 'sign_in' | 'home'
 
@@ -23,6 +33,7 @@ interface Screen {
   title: string
   body: string
   action: Action
+  actionLabel?: string
 }
 
 const SCREENS: Record<ErrorKind, Screen> = {
@@ -56,16 +67,22 @@ const SCREENS: Record<ErrorKind, Screen> = {
     body: 'Wait a minute, then try again.',
     action: 'retry',
   },
+  unavailable: {
+    label: '503',
+    title: 'Temporarily unavailable',
+    body: 'Part of WearYourClothes is down for a moment. Try again shortly.',
+    action: 'retry',
+  },
   server: {
     label: 'Server error',
     title: 'Something went wrong on our end',
-    body: 'This is not something you did. Try again in a moment.',
+    body: 'Try again in a moment.',
     action: 'retry',
   },
   crash: {
     label: 'Unexpected error',
     title: 'This page stopped working',
-    body: 'Reloading usually fixes it.',
+    body: 'Try reloading to fix it.',
     action: 'reload',
   },
   unknown: {
@@ -73,6 +90,41 @@ const SCREENS: Record<ErrorKind, Screen> = {
     title: 'Something went wrong',
     body: 'Try again in a moment.',
     action: 'retry',
+  },
+  sign_in_rate_limited: {
+    label: 'Too many sign-in attempts',
+    title: 'Slow down for a minute',
+    body: 'There have been a lot of sign-in attempts from your network. Wait a minute, then try again.',
+    action: 'sign_in',
+    actionLabel: 'Try signing in again',
+  },
+  sign_in_cancelled: {
+    label: 'Sign-in cancelled',
+    title: 'You didn’t finish signing in',
+    body: 'Google sign-in was cancelled before it finished. Nothing was changed.',
+    action: 'sign_in',
+    actionLabel: 'Sign in with Google',
+  },
+  sign_in_google_failed: {
+    label: 'Sign-in failed',
+    title: 'Google sign-in didn’t go through',
+    body: 'The sign-in link may have expired, or the request was opened in another tab. Try again.',
+    action: 'sign_in',
+    actionLabel: 'Try signing in again',
+  },
+  sign_in_account_conflict: {
+    label: 'Account conflict',
+    title: 'This email is linked to another account',
+    body: 'Your Google email already belongs to a different WearYourClothes account. Sign in with the Google account you used originally.',
+    action: 'sign_in',
+    actionLabel: 'Use a different Google account',
+  },
+  sign_in_invalid_account: {
+    label: 'Account not supported',
+    title: 'We couldn’t use this Google account',
+    body: 'WearYourClothes needs a Google account with a verified email address. Verify your email with Google, or use another account.',
+    action: 'sign_in',
+    actionLabel: 'Use a different Google account',
   },
 }
 
@@ -84,6 +136,7 @@ function errorKind(error: unknown): ErrorKind {
   if (error.status === 403) return 'forbidden'
   if (error.status === 404) return 'not_found'
   if (error.status === 429) return 'rate_limited'
+  if (error.status === 503) return 'unavailable'
   if (error.status >= 500) return 'server'
   return 'unknown'
 }
@@ -131,7 +184,9 @@ export function ErrorScreen({ error, kind = errorKind(error), back, fullScreen =
         {screen.action === 'reload' && (
           <button type="button" className={button} onClick={() => window.location.reload()}>Reload page</button>
         )}
-        {screen.action === 'sign_in' && <a className={button} href={GOOGLE_LOGIN_URL}>Sign in again</a>}
+        {screen.action === 'sign_in' && (
+          <a className={button} href={GOOGLE_LOGIN_URL}>{screen.actionLabel ?? 'Sign in again'}</a>
+        )}
         {screen.action === 'home' && <HomeLink to={back?.to ?? '/'} label={back?.label ?? 'Go to your calendar'} />}
         {screen.action !== 'home' && screen.action !== 'sign_in' && back && (
           <Link className={buttonSecondary} to={back.to}>{back.label}</Link>

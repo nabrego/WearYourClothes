@@ -2,6 +2,7 @@ import time
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from fastapi.routing import APIRouter
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -10,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from src.auth.config import auth_settings
 from src.auth.dependencies import get_current_user, require_csrf_for_unsafe_methods
-from src.auth.router import auth_router
+from src.auth.router import auth_router, sign_in_error_redirect
 from src.calendar_entries.router import calendar_entries_router
 from src.clothing_items.router import clothing_items_router
 from src.config import settings
@@ -45,8 +46,15 @@ app.add_middleware(
     secret_key=auth_settings.oauth_session_secret.get_secret_value(),
 )
 
+
+def rate_limit_exceeded(request: Request, exc: RateLimitExceeded) -> Response:
+    if request.url.path.startswith("/auth/google/"):
+        return sign_in_error_redirect("rate_limited")
+    return _rate_limit_exceeded_handler(request, exc)
+
+
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler) # pyright: ignore[reportArgumentType]
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded)  # pyright: ignore[reportArgumentType]
 app.add_middleware(SlowAPIMiddleware)
 
 protected_API = APIRouter(
