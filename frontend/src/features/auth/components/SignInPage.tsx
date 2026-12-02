@@ -16,20 +16,15 @@ function GoogleLogo() {
 
 export function SignInPage() {
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[1120px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-12 px-6 py-12 max-md:grid-cols-1 max-md:content-center max-md:gap-8">
-      <div>
-        <h1 className="text-[clamp(2.25rem,5.6vw,4.5rem)] leading-[1.05] tracking-[-0.02em] after:mt-7 after:block after:h-px after:w-18 after:bg-mid after:content-['']">Wear<wbr />Your<wbr />Clothes</h1>
-        <p className="mt-6 max-w-[30ch] text-[clamp(1.15rem,2.2vw,1.4rem)] leading-[1.45] text-mid">Log what you wear, see what you actually use, and pack from clothes you own.</p>
-        <a
-          className={cn(button, 'mt-10 inline-flex items-center gap-3 py-2.75 pr-6 pl-4.75 font-medium transition-colors hover:border-white hover:bg-white')}
-          href={GOOGLE_LOGIN_URL}>
-          <GoogleLogo />
-          Sign in with Google
-        </a>
-      </div>
-      <div className="w-full max-w-[360px] justify-self-end max-md:-order-1 max-md:max-w-[200px] max-md:justify-self-start" aria-hidden="true">
-        <AsciiClothingLoader size={360} />
-      </div>
+    <main className="mx-auto grid min-h-dvh max-w-[640px] content-center justify-items-center px-6 py-12 text-center">
+      <h1 className="mt-8 text-[clamp(2.25rem,6vw,3.6rem)] leading-[1.05] tracking-[-0.02em]">Wear<wbr />Your<wbr />Clothes</h1>
+      <p className="mx-auto mt-4 max-w-[34ch] text-[1.15rem] leading-normal text-mid">Log what you wear, see what you actually use, and pack from clothes you own.</p>
+      <a
+        className={cn(button, 'mt-9 inline-flex items-center gap-3 py-2.75 pr-6 pl-4.75 font-medium transition-colors hover:border-white hover:bg-white')}
+        href={GOOGLE_LOGIN_URL}>
+        <GoogleLogo />
+        Sign in with Google
+      </a>
     </main>
   )
 }
