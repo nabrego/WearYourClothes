@@ -13,7 +13,6 @@ import { cn } from '../../../lib/cn'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-/** Enough columns that an outfit of any size stays roughly square inside its day. */
 const columnsFor = (count: number) => (count <= 1 ? 1 : count <= 4 ? 2 : 3)
 
 function daysInMonth(month: Date): Date[] {

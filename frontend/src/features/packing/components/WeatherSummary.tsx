@@ -2,7 +2,6 @@ import { formatDay, fromIsoDate } from '../../../lib/format'
 import type { DailyWeather } from '../hooks/usePacking'
 import { hint } from '../../../components/ui'
 
-// Match the requirement builder: this chance or amount of rain counts as rain.
 const RAIN_PERCENT = 40
 const RAIN_MM = 1
 const SHOWER_PERCENT = 20
@@ -60,7 +59,6 @@ function ConditionIcon({ kind }: { kind: Condition }) {
   )
 }
 
-/** The weather the list was planned for, with a note when it isn't a live forecast. */
 export function WeatherSummary({ days, missing }: { days: DailyWeather[]; missing: string[] }) {
   if (days.length === 0 && missing.length === 0) return null
   const fahrenheit = usesFahrenheit()

@@ -23,7 +23,6 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       className="m-auto w-[min(680px,calc(100vw-32px))] overflow-clip rounded-md border border-mid bg-black p-0 text-light backdrop:bg-black/70"
       aria-label={title}
       onClose={onClose}
-
       onPointerDown={(event) => {
         pressedBackdrop.current = event.target === event.currentTarget
       }}

@@ -24,7 +24,6 @@ const SORTS: ItemSort[] = [
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
 const percent = new Intl.NumberFormat(undefined, { style: 'percent' })
 
-/** Numbers in the wide item table never wrap, so it scrolls sideways on phones instead. */
 const itemNum = cn(num, 'whitespace-nowrap pl-3')
 
 function Figure({ label, value }: { label: string; value: string | number }) {

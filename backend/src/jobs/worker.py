@@ -52,8 +52,6 @@ class ImageWorker:
         )
         heartbeat = asyncio.create_task(self._heartbeat(claim))
         try:
-            # The deadline bounds how long one image can occupy the worker; without
-            # it the heartbeat would keep renewing the lease indefinitely.
             done, _ = await asyncio.wait(
                 {processing, heartbeat},
                 timeout=self.job_timeout_seconds,

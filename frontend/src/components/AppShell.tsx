@@ -29,7 +29,6 @@ export function AppShell() {
         </button>
       </header>
       <main>
-        {/* Keyed by page, so leaving a crashed page clears the error. */}
         <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>

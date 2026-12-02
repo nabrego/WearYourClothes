@@ -11,6 +11,19 @@
         "dev"
       ],
       "port": 5173
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--directory",
+        "backend",
+        "fastapi",
+        "dev",
+        "src/main.py"
+      ],
+      "port": 8000
     }
   ]
 }

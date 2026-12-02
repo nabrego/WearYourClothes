@@ -71,7 +71,6 @@ export interface PackingResponse {
   result: {
     items: PackedItem[]
     essentials: Essential[]
-    // Suggestions, weather and missing dates are absent from lists saved before they existed.
     unmet_requirements: { requirement_id: string; explanation: string; suggestion?: string | null }[]
     weather?: DailyWeather[]
     weather_missing_dates?: string[]
@@ -118,7 +117,6 @@ export function useTrip(tripId: number) {
   })
 }
 
-/** The most recent saved packing list for a trip, or null if none has been generated. */
 export function useLatestPacking(tripId: number) {
   return useQuery({
     queryKey: packingKey(tripId),
@@ -141,21 +139,14 @@ export function useCreateTrip() {
   })
 }
 
-/** Deletes a trip along with its bags, events and saved packing lists. */
 export function useDeleteTrip() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (tripId: number) => apiWrite<void>('DELETE', `/api/v1/trips/${tripId}`),
-    // Only the list is refreshed. The trip's own cached queries are left for the cache
-    // to drop once unused: removing them while its page is still open refetches them.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripsKey, exact: true }),
   })
 }
 
-/**
- * Runs the packing agent. The result is stored in the cache from here rather than
- * in the caller, so it still lands if the user leaves the page while it runs.
- */
 export function useRunPacking() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -166,7 +157,6 @@ export function useRunPacking() {
   })
 }
 
-/** The latest packing run for this trip, from any page: whether it's running, and its error. */
 export function usePackingRun(tripId: number) {
   const runs = useMutationState({
     filters: { mutationKey: runPackingKey, predicate: (mutation) => mutation.state.variables === tripId },

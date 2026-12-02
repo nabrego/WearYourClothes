@@ -4,11 +4,9 @@ export interface ItemStats {
   item: ClothingItem
   wears: number
   costPerWear: number | null
-  /** The most recent past or current day the item was worn, as `YYYY-MM-DD`. */
   lastWorn: string | null
 }
 
-/** Past and current days each item was worn. Future planned days don't count. */
 function wornDays(outfits: Outfit[], today: string): Map<number, string[]> {
   const days = new Map<number, string[]>()
   for (const outfit of outfits) {
@@ -18,7 +16,6 @@ function wornDays(outfits: Outfit[], today: string): Map<number, string[]> {
   return days
 }
 
-/** One wear is one past or current calendar day whose outfit includes the item. */
 export function buildItemStats(items: ClothingItem[], outfits: Outfit[], today: string): ItemStats[] {
   const days = wornDays(outfits, today)
 
@@ -41,7 +38,6 @@ export function itemsByCategory(items: ClothingItem[]): { category: string; coun
 }
 
 export interface MonthUtilization {
-  /** The month as `YYYY-MM`. */
   month: string
   worn: number
   owned: number
@@ -49,12 +45,6 @@ export interface MonthUtilization {
 
 export const UTILIZATION_MONTHS = 12
 
-/**
- * For each month, how many distinct items were worn out of the items owned then.
- *
- * Owned means still active, or worn that month. Sold, donated, and discarded items don't record
- * when they left, so they only count toward the months they were actually worn.
- */
 export function monthlyUtilization(items: ClothingItem[], outfits: Outfit[], today: string): MonthUtilization[] {
   const wornByMonth = new Map<string, Set<number>>()
   for (const [id, dates] of wornDays(outfits, today)) {
@@ -64,7 +54,6 @@ export function monthlyUtilization(items: ClothingItem[], outfits: Outfit[], tod
     }
   }
 
-  // From the first month with a wear (at most a year back) through the current month.
   const current = today.slice(0, 7)
   const first = [...wornByMonth.keys()].reduce((earliest, month) => (month < earliest ? month : earliest), current)
   const [year, monthIndex] = current.split('-').map(Number)
@@ -97,7 +86,6 @@ export const SORT_LABELS: Record<ItemSort, string> = {
 
 const newestFirst = (a: ItemStats, b: ItemStats) => b.item.created_at.localeCompare(a.item.created_at)
 
-/** Orders missing values last in either direction, then breaks ties newest first. */
 function byNumber(value: (stats: ItemStats) => number | null, direction: 1 | -1) {
   return (a: ItemStats, b: ItemStats) => {
     const x = value(a)

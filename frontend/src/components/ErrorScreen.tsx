@@ -78,7 +78,6 @@ const SCREENS: Record<ErrorKind, Screen> = {
 
 function errorKind(error: unknown): ErrorKind {
   if (!(error instanceof ApiError)) {
-    // fetch rejects with a TypeError when the server can't be reached at all.
     return error instanceof TypeError ? 'offline' : 'unknown'
   }
   if (error.status === 401) return 'signed_out'
@@ -90,7 +89,6 @@ function errorKind(error: unknown): ErrorKind {
 }
 
 function HomeLink({ to, label }: { to: string; label: string }) {
-  // The sign-in check renders outside the router, where only a plain link works.
   const inRouter = useInRouterContext()
   return inRouter
     ? <Link className={button} to={to}>{label}</Link>
@@ -107,18 +105,14 @@ function RetryButton() {
 }
 
 interface ErrorScreenProps {
-  /** Pick the screen from a thrown error, or name it with `kind`. */
   error?: unknown
   kind?: ErrorKind
-  /** Where the main way out leads, when not the calendar. */
   back?: { to: string; label: string }
-  /** Centre on an empty page, for errors outside the app shell. */
   fullScreen?: boolean
 }
 
 export function ErrorScreen({ error, kind = errorKind(error), back, fullScreen = false }: ErrorScreenProps) {
   const screen = SCREENS[kind]
-  // A 400 or 422 usually carries a message that says exactly what was wrong.
   const detail = kind === 'unknown' && error instanceof ApiError ? error.message : null
 
   return (
@@ -147,7 +141,6 @@ export function ErrorScreen({ error, kind = errorKind(error), back, fullScreen =
   )
 }
 
-/** Shows the crash screen instead of a blank page when rendering throws. */
 export class ErrorBoundary extends Component<{ children: ReactNode; fullScreen?: boolean }, { crashed: boolean }> {
   state = { crashed: false }
 

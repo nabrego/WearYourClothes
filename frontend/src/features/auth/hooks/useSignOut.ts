@@ -10,7 +10,6 @@ export function useSignOut() {
     onSuccess: () => {
       clearCsrfToken()
       queryClient.setQueryData(currentUserKey, null)
-      // Keep the current-user query alive: AuthGate is subscribed to it.
       queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== currentUserKey[0] })
     },
   })

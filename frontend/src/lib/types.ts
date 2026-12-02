@@ -1,5 +1,3 @@
-// Shapes returned by the FastAPI backend. Shared because several features read them.
-
 export type ClothingStatus = 'active' | 'sold' | 'donated' | 'discarded'
 
 export interface ClothingItem {

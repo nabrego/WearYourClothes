@@ -1,10 +1,3 @@
-/**
- * The animation as a pure function of time: `sample(scene, ms, frame)` fills a
- * character grid. No DOM, no clock, so it can be tested and scrubbed directly.
- *
- * The timeline repeats hold > out > gap > in for each garment. "Out" removes the
- * current garment and "in" builds the next one.
- */
 import { CELL_ASPECT, COLS, GARMENTS, PALETTE, ROWS, glyphForTone } from "./garments";
 import type { Garment, GarmentId } from "./garments";
 
@@ -22,7 +15,6 @@ export interface Timings {
 const TIMINGS: Record<Mode, Timings> = {
   swirl: { hold: 1500, out: 800, gap: 200, in: 950 },
   knit: { hold: 1500, out: 750, gap: 150, in: 1250 },
-  // Used for reduced motion: characters change in place, and nothing travels.
   dissolve: { hold: 2600, out: 500, gap: 100, in: 500 },
 };
 
@@ -51,7 +43,6 @@ interface Particle {
 interface GarmentScene {
   garment: Garment;
   particles: Particle[];
-  /** Hem to collar, alternating direction per row: the order a garment is knitted in. */
   knitOrder: Particle[];
   tables: Record<string, number[]>;
 }
@@ -74,7 +65,6 @@ export interface FrameInfo {
   garment: GarmentId;
   next: GarmentId;
   phase: Phase;
-  /** Progress through the current phase, from 0 to 1. */
   progress: number;
 }
 
@@ -82,7 +72,6 @@ const hexToRgb = (hex: string) => parseInt(hex.slice(1), 16);
 const LIGHT = hexToRgb(PALETTE.light);
 const MID = hexToRgb(PALETTE.mid);
 const DARK = hexToRgb(PALETTE.dark);
-/** One step up the palette. Colours step instead of blending, so nothing leaves the palette. */
 const brighter = (rgb: number) => (rgb === DARK ? MID : LIGHT);
 
 const TABLE_SIZE = 24;
@@ -93,7 +82,6 @@ function colorTable(colors: string[]): number[] {
 const lookup = (table: number[], tone: number) =>
   table[Math.max(0, Math.min(TABLE_SIZE - 1, Math.round(tone * (TABLE_SIZE - 1))))];
 
-/** Stable pseudo-random value per cell, so every playthrough is identical. */
 const hash = (a: number, b: number) => {
   const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -168,7 +156,6 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-/** A stroke that follows the direction of travel, which is what makes the arms read as a swirl. */
 function strokeGlyph(angle: number): string {
   const a = ((angle % Math.PI) + Math.PI) % Math.PI;
   if (a < Math.PI / 8 || a >= (7 * Math.PI) / 8) return "-";
@@ -178,8 +165,6 @@ function strokeGlyph(angle: number): string {
 }
 
 function drawHold(frame: Frame, g: GarmentScene, u: number, shimmer: boolean) {
-  // A band of light crosses the garment once, starting and ending off the grid,
-  // so the first and last frames of the hold match the transitions around them.
   const sweep = -10 + u * (COLS + ROWS + 20);
   for (const p of g.particles) {
     if (!shimmer) {
@@ -199,26 +184,23 @@ function drawHold(frame: Frame, g: GarmentScene, u: number, shimmer: boolean) {
 
 function drawSwirl(frame: Frame, g: GarmentScene, u: number, leaving: boolean) {
   for (const p of g.particles) {
-    // Leaving: the middle goes first. Arriving: the middle appears first.
     const local = clamp01((u - p.stagger) / (1 - STAGGER));
     if (leaving ? local <= 0 : local >= 1) {
       put(frame, p.col, p.row, p.glyph, p.rgb, p.tone);
       continue;
     }
     if (!leaving && local <= 0) continue;
-    const pull = leaving ? easeInOut(local) : 1 - easeOutCubic(local); // 0 at home, 1 at the dot
+    const pull = leaving ? easeInOut(local) : 1 - easeOutCubic(local);
     const radius = p.radius * (1 - pull);
     const angle = p.angle + (leaving ? TURNS * pull : -TURNS * pull);
     const col = Math.floor(CENTER_COL + (radius * Math.cos(angle)) / CELL_ASPECT);
     const row = Math.floor(CENTER_ROW + radius * Math.sin(angle));
     const glyph = pull < 0.04 ? p.glyph : radius < 1.2 ? "*" : strokeGlyph(angle + Math.PI / 2);
-    // Characters brighten in steps as they near the dot.
     const rgb = pull > 0.55 ? LIGHT : pull > 0.12 ? brighter(p.rgb) : p.rgb;
     put(frame, col, row, glyph, rgb, p.tone + pull);
   }
 }
 
-/** Yarn from the bright knitting head down to the spool. */
 function drawYarn(frame: Frame, from: Particle, rgb: number) {
   const dc = CENTER_COL - from.col;
   const dr = SPOOL_ROW - from.row;
@@ -245,7 +227,6 @@ function drawKnit(frame: Frame, g: GarmentScene, u: number, leaving: boolean) {
   const shown = Math.floor(order.length * (leaving ? 1 - eased : eased));
   for (let i = 0; i < shown; i++) {
     const p = order[i];
-    // The newest stitches glow for a moment behind the head.
     const rgb = shown - i < 24 ? brighter(p.rgb) : p.rgb;
     put(frame, p.col, p.row, p.glyph, rgb, p.tone);
   }
@@ -268,7 +249,6 @@ function drawGap(frame: Frame, scene: Scene, u: number) {
   if (scene.mode === "knit") {
     drawSpool(frame, LIGHT, 1);
   } else if (scene.mode === "swirl") {
-    // The dot: a single pulse before the next garment spins out of it.
     const pulse = Math.sin(u * Math.PI);
     const col = CENTER_COL;
     const row = CENTER_ROW;
@@ -282,7 +262,6 @@ function drawGap(frame: Frame, scene: Scene, u: number) {
   }
 }
 
-/** Fill `frame` with the picture at `ms` (any non-negative time: it wraps). */
 export function sample(scene: Scene, ms: number, frame: Frame): FrameInfo {
   frame.glyph.fill("");
   frame.rgb.fill(0);

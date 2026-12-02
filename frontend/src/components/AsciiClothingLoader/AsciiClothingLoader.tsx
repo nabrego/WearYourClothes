@@ -6,21 +6,13 @@ import { CELL_ASPECT, COLS, PALETTE, ROWS } from "./garments";
 import type { GarmentId } from "./garments";
 
 export interface AsciiClothingLoaderProps {
-  /** Rendered width in CSS pixels. The height follows from the grid. Default 240. */
   size?: number;
-  /** `swirl` collapses into a dot and spins out. `knit` unravels and re-knits. Default `swirl`. */
   transition?: Transition;
-  /** Garments to cycle through, in order. Default jacket, jeans, dress. */
   states?: readonly GarmentId[];
-  /** Playback rate, where 1 is normal. Default 1. */
   speed?: number;
-  /** Freeze the animation. */
   paused?: boolean;
-  /** Show the frame at this time in ms and stop playing. Useful for visual tests. */
   time?: number;
-  /** Panel colour. Default black. The art is tuned for black, so use `transparent` only on a very dark page. */
   background?: string;
-  /** Announced to screen readers. Default "Loading". */
   label?: string;
   className?: string;
   style?: CSSProperties;
@@ -41,7 +33,6 @@ function subscribeToReducedMotion(onChange: () => void): () => void {
 const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION).matches;
 
-/** The server has no media queries, so it renders the full-motion version. */
 const useReducedMotion = () => useSyncExternalStore(subscribeToReducedMotion, prefersReducedMotion, () => false);
 
 const colorCache = new Map<number, string>();
@@ -67,7 +58,6 @@ function paint(ctx: CanvasRenderingContext2D, frame: Frame, cellWidth: number, c
   }
 }
 
-/** A looping loader that morphs between clothing items, drawn in coloured ASCII. */
 export function AsciiClothingLoader({
   size = 240,
   transition = "swirl",
@@ -92,7 +82,6 @@ export function AsciiClothingLoader({
   const cellHeight = cellWidth / CELL_ASPECT;
   const height = cellHeight * ROWS;
 
-  // Kept across re-renders, so changing `speed` or `paused` never makes the animation jump.
   const clock = useRef(0);
   const speedRef = useRef(speed);
 
@@ -135,7 +124,6 @@ export function AsciiClothingLoader({
       if (!last) last = now;
       const elapsed = now - last;
       if (elapsed < FRAME_MS - 1) return;
-      // Clamp, so returning to a background tab resumes where it left off.
       clock.current += Math.min(elapsed, 100) * speedRef.current;
       last = now;
       draw(clock.current);
@@ -145,7 +133,6 @@ export function AsciiClothingLoader({
       raf = requestAnimationFrame(tick);
     };
 
-    // Stop drawing while scrolled out of view.
     const observer =
       typeof IntersectionObserver === "function"
         ? new IntersectionObserver(([entry]) => {

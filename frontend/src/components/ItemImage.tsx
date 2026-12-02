@@ -3,12 +3,10 @@ import { useImageUrl } from '../lib/queries'
 import type { ClothingItem } from '../lib/types'
 import { cn } from '../lib/cn'
 
-// Start loading a little before a photo scrolls into view, so it's ready when it arrives.
 const PRELOAD_MARGIN = '300px'
 
 const IMAGE = 'block aspect-square w-full bg-black object-cover'
 
-/** True once the element has come within PRELOAD_MARGIN of the viewport. Stays true. */
 function useNearViewport(element: Element | null) {
   const [near, setNear] = useState(false)
 
@@ -27,7 +25,6 @@ function useNearViewport(element: Element | null) {
   return near
 }
 
-/** A clothing photo. Falls back to the item's name, so a missing photo never looks broken. */
 export function ItemImage({ item, className }: { item: Pick<ClothingItem, 'image_id' | 'name'>; className?: string }) {
   const [element, setElement] = useState<HTMLElement | null>(null)
   const near = useNearViewport(element)

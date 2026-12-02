@@ -24,7 +24,6 @@ function placementLabel(placement: Placement, trip: Trip): string {
   return bag ? humanize(bag.bag_type) : 'Bag'
 }
 
-/** Groups entries by where they go, with the travel outfit first. */
 function byPlacement<T extends { placement: Placement }>(entries: T[], trip: Trip): [string, T[]][] {
   const groups = new Map<string, T[]>()
   for (const entry of entries) {
@@ -34,7 +33,6 @@ function byPlacement<T extends { placement: Placement }>(entries: T[], trip: Tri
   return [...groups].sort(([a], [b]) => Number(b === WORN) - Number(a === WORN))
 }
 
-/** Lists saved before this change end with ": covers 0 of 1; …"; keep only the need. */
 function withoutCoverage(explanation: string): string {
   return explanation.replace(/: covers \d+ of \d+;.*$/, '')
 }

@@ -41,7 +41,6 @@ function usePreviewUrl(file: File | null): string | null {
   return url && url.file === file ? url.href : null
 }
 
-/** Adds a new item, or edits `item` when one is given. */
 export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose: () => void }) {
   const queryClient = useQueryClient()
   const { start, isUploading, uploadError, image } = useImageUpload()
@@ -53,9 +52,7 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
   const suggestion = image?.classification_result?.suggestions?.[0]?.clothing_type
   const classifierFinished =
     image?.status === 'ready' && ['completed', 'failed'].includes(image.classification_status)
-  // The classifier's answer fills the type in, and the user can correct it before saving.
   const clothingType = chosenType ?? suggestion ?? ''
-  // Editing can keep the current photo. A new photo has to finish processing first.
   const photoReady = file ? classifierFinished : editing
 
   const save = useMutation({
@@ -66,7 +63,6 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.clothingItems }),
-        // Outfits embed their items, so names and photos there change too.
         queryClient.invalidateQueries({ queryKey: queryKeys.outfits }),
       ])
       onClose()

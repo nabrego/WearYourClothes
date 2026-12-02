@@ -27,7 +27,6 @@ export function SignInPage() {
           Sign in with Google
         </a>
       </div>
-      {/* Decorative, so hidden from screen readers (the loader announces itself as a status). */}
       <div className="w-full max-w-[360px] justify-self-end max-md:-order-1 max-md:max-w-[200px] max-md:justify-self-start" aria-hidden="true">
         <AsciiClothingLoader size={360} />
       </div>

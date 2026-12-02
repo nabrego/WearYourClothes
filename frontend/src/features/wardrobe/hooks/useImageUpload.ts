@@ -41,7 +41,6 @@ async function uploadFile(file: File): Promise<ImageRecord> {
   return apiWrite<ImageRecord>('POST', `/api/v1/images/${ticket.image.id}/complete`)
 }
 
-/** Uploads a photo and follows it until the classifier has finished. */
 export function useImageUpload() {
   const upload = useMutation({ mutationFn: uploadFile })
   const imageId = upload.data?.id

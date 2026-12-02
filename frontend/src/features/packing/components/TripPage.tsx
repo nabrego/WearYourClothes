@@ -67,7 +67,6 @@ export function TripPage() {
         </>
       )}
 
-      {/* Hidden while a packing list is being built: deleting would make that run fail. */}
       {!run.isRunning && (
         <section className="border-t border-dark pt-5">
           {confirmingDelete ? (

@@ -1,5 +1,3 @@
-// Mirrors backend/src/clothing_items/constants.py.
-
 export const TYPES_BY_CATEGORY: Record<string, string[]> = {
   top: ['short_sleeve_t_shirt', 'long_sleeve_t_shirt', 'button_up_shirt', 'polo_shirt', 'tank_top', 'sweater', 'cardigan', 'blouse'],
   bottom: ['jeans', 'trousers', 'cargo_pants', 'shorts', 'sweatpants', 'skirt'],

@@ -9,7 +9,6 @@ export interface CurrentUser {
 
 export const currentUserKey = ['current-user']
 
-/** Resolves to null when nobody is signed in. */
 export function useCurrentUser() {
   return useQuery({
     queryKey: currentUserKey,

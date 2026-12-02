@@ -24,7 +24,6 @@ export function useCreateDayOutfit() {
           calendar_date: date,
         })
       } catch (error) {
-        // Don't leave an outfit behind that no day points to.
         await apiWrite<void>('DELETE', `/api/v1/outfits/${outfit.id}`).catch(() => undefined)
         throw error
       }

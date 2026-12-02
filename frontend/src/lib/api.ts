@@ -11,7 +11,6 @@ export class ApiError extends Error {
   }
 }
 
-/** FastAPI details can be a string, a validation list, or a custom object. */
 function messagesFrom(detail: unknown): string[] {
   if (typeof detail === 'string') return [detail]
   if (Array.isArray(detail)) return detail.flatMap(messagesFrom)
