@@ -31,8 +31,6 @@ SignInError = Literal[
 
 
 def sign_in_error_redirect(code: SignInError) -> RedirectResponse:
-    """The sign-in endpoints are browser navigations, not fetches, so errors
-    send the user back to the frontend, which shows a screen for each code."""
     query = urlencode({"auth_error": code})
     return RedirectResponse(
         url=f"{settings.frontend_origin}/?{query}",
@@ -82,7 +80,7 @@ async def google_callback(
         value=session_token,
         max_age=auth_settings.session_ttl_seconds,
         path="/",
-        secure=False,  # Set to True when I move to production
+        secure=auth_settings.cookie_secure,
         httponly=True,
         samesite="lax",
     )
@@ -105,7 +103,13 @@ async def logout(
         raise UnableToLogout() from exc
 
     response = Response(status_code=204)
-    response.delete_cookie(key="wyc_session", path="/")
+    response.delete_cookie(
+        key="wyc_session",
+        path="/",
+        secure=auth_settings.cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
     return response
 
 

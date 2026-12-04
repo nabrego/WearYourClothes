@@ -44,6 +44,8 @@ app.add_middleware(
 app.add_middleware(
     SessionMiddleware,
     secret_key=auth_settings.oauth_session_secret.get_secret_value(),
+    https_only=auth_settings.cookie_secure,
+    same_site="lax",
 )
 
 
@@ -56,6 +58,10 @@ def rate_limit_exceeded(request: Request, exc: RateLimitExceeded) -> Response:
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded)  # pyright: ignore[reportArgumentType]
 app.add_middleware(SlowAPIMiddleware)
+
+@app.get("/health", include_in_schema=False)
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 protected_API = APIRouter(
     prefix="/api/v1",

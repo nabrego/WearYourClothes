@@ -12,6 +12,7 @@ class AuthSettings(BaseSettings):
     google_redirect_uri: str
     oauth_session_secret: SecretStr
     session_ttl_seconds: int = 86400
+    cookie_secure: bool = False
 
 
 @lru_cache
