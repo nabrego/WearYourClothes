@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from botocore.exceptions import ClientError, EndpointConnectionError
 from PIL import Image as PILImage
@@ -91,6 +91,7 @@ class ImageProcessorTests(unittest.IsolatedAsyncioTestCase):
             session.commit()
         self.storage = Mock()
         self.classifier = Mock()
+        self.classifier.classify = AsyncMock()
         self.classifier.classify.return_value = (ClothingType.BUTTON_UP_SHIRT, 0.31)
         self.processor = ImageProcessor(
             storage=self.storage,
@@ -246,6 +247,20 @@ class ImageProcessorTests(unittest.IsolatedAsyncioTestCase):
             failing_mock.side_effect = (
                 self.make_analysis if failing_mock is self.analysis_mock else None
             )
+
+    async def test_retryable_classifier_error_keeps_retryable_flag(self):
+        self.classifier.classify.side_effect = ImageClassificationError(
+            "OpenAI is temporarily unavailable", retryable=True
+        )
+        with (
+            self.assertLogs("src.classification.processing", level="ERROR"),
+            self.assertRaises(ImageClassificationError) as caught,
+        ):
+            await self.processor.process(image_id=self.image_id)
+        self.assertTrue(caught.exception.retryable)
+        self.assertEqual(
+            self.record().classification_status, ClassificationStatus.FAILED
+        )
 
     async def test_nan_score_is_rejected(self):
         self.classifier.classify.return_value = (

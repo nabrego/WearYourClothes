@@ -92,7 +92,7 @@ def open_image(
         raise InvalidImageError("Image could not be decoded") from exc
 
 
-CLASSIFICATION_MAX_SIDE = 1024
+CLASSIFICATION_MAX_SIDE = 512
 
 
 def prepare_for_classification(*, image: PILImage.Image) -> PILImage.Image:

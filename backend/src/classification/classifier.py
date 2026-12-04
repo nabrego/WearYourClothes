@@ -1,89 +1,105 @@
-import torch
-from PIL import Image as PILImage
-from transformers import CLIPImageProcessorPil, CLIPModel, CLIPTokenizer
+import base64
+from io import BytesIO
+from typing import Any
 
+import openai
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from PIL import Image as PILImage
+from pydantic import BaseModel, Field
+
+from src.classification.exceptions import ImageClassificationError
 from src.clothing_items.constants import ClothingType
 
-# The FashionCLIP weights, loaded directly. The fashion-clip package only wrapped
-# this model, and it passes an argument that transformers 5 no longer accepts.
-MODEL_NAME = "patrickjohncyh/fashion-clip"
+RETRYABLE_ERRORS = (
+    openai.APITimeoutError,
+    openai.APIConnectionError,
+    openai.RateLimitError,
+    openai.InternalServerError,
+)
 
-# Types whose plain name reads poorly, or is too vague to tell apart from its
-# neighbours, get a more descriptive phrase for the zero-shot labels.
-LABEL_PHRASES: dict[ClothingType, list[str]] = {
-    ClothingType.RAIN_JACKET: [
-        "a lightweight waterproof nylon rain jacket with a hood",
-        "a rain shell windbreaker",
-        "a hooded packable rain jacket",
-    ],
-    ClothingType.JACKET: [
-        "a casual zip-up jacket",
-        "a fleece jacket",
-        "a sherpa fleece zip jacket",
-        "a denim or bomber jacket",
-    ],
-    ClothingType.COAT: [
-        "a long heavy wool overcoat",
-        "a knee-length trench coat",
-        "a long winter coat",
-    ],
-    ClothingType.PUFFER_JACKET: [
-        "a quilted puffer jacket",
-        "a down jacket with puffy baffles",
-    ],
-    ClothingType.BLAZER: ["a tailored suit blazer"],
-    ClothingType.VEST: ["a sleeveless vest"],
-    ClothingType.CASUAL_BOOTS: ["casual ankle boots, such as chelsea or western boots"],
-    ClothingType.HIKING_BOOTS: ["hiking boots with a lugged trail sole"],
-    ClothingType.WINTER_BOOTS: ["insulated winter snow boots"],
-    ClothingType.RAIN_BOOTS: ["rubber rain boots"],
+TYPE_NOTES: dict[ClothingType, str] = {
+    ClothingType.RAIN_JACKET: "lightweight waterproof shell, often hooded and packable",
+    ClothingType.JACKET: "casual hip-length jacket: zip-up, fleece, denim or bomber",
+    ClothingType.COAT: "long, heavy outer layer reaching the thigh or knee: wool, trench, winter coat",
+    ClothingType.PUFFER_JACKET: "quilted, insulated with puffy baffles",
+    ClothingType.BLAZER: "tailored suit-style jacket",
+    ClothingType.VEST: "sleeveless outer layer",
+    ClothingType.CASUAL_BOOTS: "everyday ankle boots such as chelsea or western boots",
+    ClothingType.HIKING_BOOTS: "ankle-high boots with a lugged trail sole",
+    ClothingType.HIKING_SHOES: "low-cut trail shoes with a lugged sole",
+    ClothingType.WINTER_BOOTS: "insulated snow boots",
+    ClothingType.RAIN_BOOTS: "rubber waterproof boots",
 }
 
 
-def _features(output: torch.Tensor | object) -> torch.Tensor:
-    # transformers 5 can return a model output object instead of a bare tensor.
-    if isinstance(output, torch.Tensor):
-        return output
-    return output.pooler_output  # type: ignore[attr-defined]
+def _type_line(member: ClothingType) -> str:
+    note = TYPE_NOTES.get(member)
+    return f"- {member.value}" + (f": {note}" if note else "")
 
 
-def _normalize(embeddings: torch.Tensor) -> torch.Tensor:
-    return embeddings / embeddings.norm(dim=-1, keepdim=True)
+SYSTEM_PROMPT = (
+    "You classify a single clothing item or accessory in a photo into exactly one of "
+    "these types:\n"
+    + "\n".join(_type_line(member) for member in ClothingType)
+    + "\n\nIf several items are visible, classify the most prominent one. Give your "
+    "confidence from 0 to 1 that the type is correct."
+)
+
+
+class Classification(BaseModel):
+    clothing_type: ClothingType
+    confidence: float = Field(ge=0, le=1)
+
+
+def _data_url(image: PILImage.Image) -> str:
+    with BytesIO() as buffer:
+        image.convert("RGB").save(buffer, format="JPEG", quality=85)
+        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{encoded}"
+
+
+def _default_model() -> Any:
+    from src.classification.config import get_classification_settings
+
+    settings = get_classification_settings()
+    model = ChatOpenAI(
+        model=settings.classification_model,
+        api_key=settings.openai_api_key,
+        use_responses_api=True,
+        reasoning={"effort": "low"},
+        max_completion_tokens=1024,
+        timeout=30,
+        max_retries=2,
+    )
+    return model.with_structured_output(Classification, method="json_schema")
 
 
 class FashionClassifier:
-    def __init__(self):
-        self.model = CLIPModel.from_pretrained(MODEL_NAME).eval()
-        # Loaded separately rather than as a CLIPProcessor, whose call signature
-        # doesn't declare return_tensors or padding to type checkers.
-        self.tokenizer = CLIPTokenizer.from_pretrained(MODEL_NAME)
-        self.image_processor = CLIPImageProcessorPil.from_pretrained(MODEL_NAME)
-        self.classes = list(ClothingType)
-        phrases = [
-            LABEL_PHRASES.get(member, ["a " + member.value.replace("_", " ")])
-            for member in self.classes
+    def __init__(self, model: Any | None = None):
+        self.model = model if model is not None else _default_model()
+
+    async def classify(self, *, image: PILImage.Image) -> tuple[ClothingType, float]:
+        messages = [
+            SystemMessage(SYSTEM_PROMPT),
+            HumanMessage(
+                content=[
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": _data_url(image), "detail": "low"},
+                    }
+                ]
+            ),
         ]
-        prompts = [f"a photo of {phrase}." for group in phrases for phrase in group]
+        try:
+            result = await self.model.ainvoke(messages)
+        except RETRYABLE_ERRORS as exc:
+            raise ImageClassificationError(
+                "OpenAI is temporarily unavailable", retryable=True
+            ) from exc
+        except Exception as exc:
+            raise ImageClassificationError("OpenAI classification failed") from exc
 
-        inputs = self.tokenizer(prompts, return_tensors="pt", padding=True)
-        with torch.inference_mode():
-            prompt_embeddings = _normalize(
-                _features(self.model.get_text_features(**inputs))
-            )
-        groups = prompt_embeddings.split([len(group) for group in phrases])
-        self.label_embeddings = _normalize(
-            torch.stack([group.mean(dim=0) for group in groups])
-        )
-
-    def classify(self, *, image: PILImage.Image) -> tuple[ClothingType, float]:
-        inputs = self.image_processor([image.convert("RGB")], return_tensors="pt")
-        with torch.inference_mode():
-            image_embeddings = _normalize(
-                _features(self.model.get_image_features(**inputs))
-            )
-
-        scores = (self.label_embeddings @ image_embeddings.T)[:, 0]
-
-        best_index = int(scores.argmax())
-
-        return self.classes[best_index], float(scores[best_index])
+        if not isinstance(result, Classification):
+            raise ImageClassificationError("OpenAI returned an unexpected result")
+        return result.clothing_type, result.confidence

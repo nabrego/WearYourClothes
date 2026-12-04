@@ -134,7 +134,7 @@ async def main():
     worker = None
     try:
         storage = get_image_storage()
-        classifier = await asyncio.to_thread(FashionClassifier)
+        classifier = FashionClassifier()
         processor = ImageProcessor(
             storage=storage, classifier=classifier, session_factory=SessionLocal
         )

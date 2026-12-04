@@ -175,8 +175,8 @@ class ImageProcessor:
                 classification_image = await run_in_threadpool(
                     prepare_for_classification, image=original
                 )
-                clothing_type, score = await run_in_threadpool(
-                    self.classifier.classify, image=classification_image
+                clothing_type, score = await self.classifier.classify(
+                    image=classification_image
                 )
                 score = float(score)
                 if not math.isfinite(score):
@@ -190,6 +190,8 @@ class ImageProcessor:
                         }
                     ]
                 }
+            except ImageClassificationError:
+                raise
             except Exception as exc:
                 raise ImageClassificationError("Image analysis failed") from exc
             stage = "save classification"
