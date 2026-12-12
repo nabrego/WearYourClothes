@@ -8,6 +8,7 @@ import { PackingResult } from './PackingResult'
 import { actions, button, buttonQuiet, buttonSecondary, hint, stack } from '../../../components/ui'
 import { cn } from '../../../lib/cn'
 import { ErrorScreen } from '../../../components/ErrorScreen'
+import { useSignedIn } from '../../auth/hooks/useCurrentUser'
 
 const ALL_TRIPS = { to: '/packing', label: 'All trips' }
 
@@ -20,7 +21,9 @@ export function TripPage() {
   const deleteTrip = useDeleteTrip()
   const navigate = useNavigate()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const signedIn = useSignedIn()
 
+  if (!signedIn) return <ErrorScreen kind="sign_in_required" />
   if (!Number.isInteger(tripId)) return <ErrorScreen kind="not_found" back={ALL_TRIPS} />
   if (deleteTrip.isPending || deleteTrip.isSuccess) return <PageLoader label="Deleting your trip" />
 

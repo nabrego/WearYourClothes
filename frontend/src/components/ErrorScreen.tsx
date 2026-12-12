@@ -9,6 +9,7 @@ import { button, buttonSecondary } from './ui'
 export type ErrorKind =
   | 'offline'
   | 'signed_out'
+  | 'sign_in_required'
   | 'forbidden'
   | 'not_found'
   | 'rate_limited'
@@ -20,7 +21,7 @@ export type ErrorKind =
 
 const SIGN_IN_ERRORS = ['rate_limited', 'cancelled', 'google_failed', 'account_conflict', 'invalid_account'] as const
 type SignInErrorCode = (typeof SIGN_IN_ERRORS)[number]
-type SignInErrorKind = `sign_in_${SignInErrorCode}`
+export type SignInErrorKind = `sign_in_${SignInErrorCode}`
 
 export function signInErrorKind(code: string | null): SignInErrorKind | null {
   return SIGN_IN_ERRORS.includes(code as SignInErrorCode) ? `sign_in_${code as SignInErrorCode}` : null
@@ -48,6 +49,13 @@ const SCREENS: Record<ErrorKind, Screen> = {
     title: 'Your session has ended',
     body: 'Sign in again to pick up where you left off.',
     action: 'sign_in',
+  },
+  sign_in_required: {
+    label: 'Signed out',
+    title: 'Sign in to see this',
+    body: 'This belongs to an account. Sign in with Google to see yours.',
+    action: 'sign_in',
+    actionLabel: 'Sign in with Google',
   },
   forbidden: {
     label: '403',
@@ -128,6 +136,10 @@ const SCREENS: Record<ErrorKind, Screen> = {
   },
 }
 
+export function signInErrorScreen(kind: SignInErrorKind): Screen {
+  return SCREENS[kind]
+}
+
 function errorKind(error: unknown): ErrorKind {
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError ? 'offline' : 'unknown'
@@ -187,7 +199,7 @@ export function ErrorScreen({ error, kind = errorKind(error), back, fullScreen =
         {screen.action === 'sign_in' && (
           <a className={button} href={GOOGLE_LOGIN_URL}>{screen.actionLabel ?? 'Sign in again'}</a>
         )}
-        {screen.action === 'home' && <HomeLink to={back?.to ?? '/'} label={back?.label ?? 'Go to your calendar'} />}
+        {screen.action === 'home' && <HomeLink to={back?.to ?? '/calendar'} label={back?.label ?? 'Go to your calendar'} />}
         {screen.action !== 'home' && screen.action !== 'sign_in' && back && (
           <Link className={buttonSecondary} to={back.to}>{back.label}</Link>
         )}

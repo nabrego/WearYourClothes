@@ -99,3 +99,16 @@
     overflow-wrap: anywhere;
   }
 }
+
+@theme {
+  --animate-swing: swing 1.4s cubic-bezier(0.3, 0.6, 0.4, 1);
+
+  @keyframes swing {
+    0% { rotate: 0deg; }
+    15% { rotate: 9deg; }
+    35% { rotate: -6deg; }
+    55% { rotate: 3.5deg; }
+    75% { rotate: -1.5deg; }
+    100% { rotate: 0deg; }
+  }
+}

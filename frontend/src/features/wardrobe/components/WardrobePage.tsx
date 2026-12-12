@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ItemImage } from '../../../components/ItemImage'
 import { SortSelect } from '../../../components/SortSelect'
 import { ErrorScreen } from '../../../components/ErrorScreen'
+import { useAuth } from '../../auth/hooks/useAuth'
 import { PageLoader } from '../../../components/Status'
 import { formatDay, formatMoney, toIsoDate } from '../../../lib/format'
 import { useClothingItems, useOutfits } from '../../../lib/queries'
@@ -19,6 +20,7 @@ export function WardrobePage() {
   const outfits = useOutfits()
   const [sort, setSort] = useState<ItemSort>('newest')
   const [adding, setAdding] = useState(false)
+  const { requireAuth } = useAuth()
   const [editing, setEditing] = useState<ClothingItem | null>(null)
 
   const today = toIsoDate(new Date())
@@ -37,7 +39,7 @@ export function WardrobePage() {
         <h1>Wardrobe</h1>
         <div className={controls}>
           {sorted.length > 1 && <SortSelect options={SORTS} value={sort} onChange={setSort} />}
-          <button type="button" className={button} onClick={() => setAdding(true)}>Add item</button>
+          <button type="button" className={button} onClick={() => requireAuth(() => setAdding(true))}>Add item</button>
         </div>
       </div>
 

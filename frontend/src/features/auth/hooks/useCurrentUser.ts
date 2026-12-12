@@ -24,3 +24,8 @@ export function useCurrentUser() {
     staleTime: Infinity,
   })
 }
+
+/** True when signed in. Guests get empty data instead of API calls that would 401. */
+export function useSignedIn() {
+  return Boolean(useCurrentUser().data)
+}

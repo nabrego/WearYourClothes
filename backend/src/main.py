@@ -21,7 +21,12 @@ from src.rate_limit import limiter
 from src.trips.router import trips_router
 from src.users.router import users_router
 
-app = FastAPI(title="WearYourClothes API")
+app = FastAPI(
+    title="WearYourClothes API",
+    docs_url="/docs" if settings.enable_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.enable_docs else None,
+)
 
 
 @app.middleware("http")

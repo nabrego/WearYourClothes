@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { buttonQuiet } from './ui'
+import { cn } from '../lib/cn'
 
 interface DialogProps {
   title: string
   onClose: () => void
   children: ReactNode
+  className?: string
 }
 
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, onClose, children, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const pressedBackdrop = useRef(false)
 
@@ -20,7 +22,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   return (
     <dialog
       ref={ref}
-      className="m-auto w-[min(680px,calc(100vw-32px))] overflow-clip rounded-md border border-mid bg-black p-0 text-light backdrop:bg-black/70"
+      className={cn('m-auto w-[min(680px,calc(100vw-32px))] overflow-clip rounded-md border border-mid bg-black p-0 text-light backdrop:bg-black/70', className)}
       aria-label={title}
       onClose={onClose}
       onPointerDown={(event) => {

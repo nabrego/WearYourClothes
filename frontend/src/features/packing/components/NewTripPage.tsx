@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/hooks/useAuth'
 import { useCreateTrip, useRunPacking } from '../hooks/usePacking'
 import { TripForm } from './TripForm'
 
@@ -6,14 +7,17 @@ export function NewTripPage() {
   const navigate = useNavigate()
   const createTrip = useCreateTrip()
   const runPacking = useRunPacking()
+  const { requireAuth } = useAuth()
 
   const start = (body: Record<string, unknown>) =>
-    createTrip.mutate(body, {
-      onSuccess: (trip) => {
-        runPacking.mutate(trip.id)
-        navigate(`/packing/${trip.id}`, { replace: true })
-      },
-    })
+    requireAuth(() =>
+      createTrip.mutate(body, {
+        onSuccess: (trip) => {
+          runPacking.mutate(trip.id)
+          navigate(`/packing/${trip.id}`, { replace: true })
+        },
+      }),
+    )
 
   return (
     <div className="max-w-[620px]">

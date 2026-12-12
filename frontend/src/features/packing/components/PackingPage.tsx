@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ErrorScreen } from '../../../components/ErrorScreen'
+import { useAuth } from '../../auth/hooks/useAuth'
 import { PageLoader } from '../../../components/Status'
 import { dateRange } from '../format'
 import { useTrips } from '../hooks/usePacking'
@@ -7,6 +8,7 @@ import { button, hint, pageBar } from '../../../components/ui'
 
 export function PackingPage() {
   const { data: trips, error } = useTrips()
+  const { user, openSignIn } = useAuth()
 
   if (error) return <ErrorScreen error={error} />
   if (!trips) return <PageLoader label="Loading your trips" />
@@ -15,7 +17,17 @@ export function PackingPage() {
     <>
       <div className={pageBar}>
         <h1>Packing</h1>
-        <Link className={button} to="/packing/new">Plan a trip</Link>
+        <Link
+          className={button}
+          to="/packing/new"
+          onClick={(event) => {
+            if (user) return
+            event.preventDefault()
+            openSignIn()
+          }}
+        >
+          Plan a trip
+        </Link>
       </div>
 
       {trips.length === 0 ? (

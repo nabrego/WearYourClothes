@@ -1,6 +1,7 @@
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { ApiError, apiGet, apiWrite } from '../../../lib/api'
+import { useSignedIn } from '../../auth/hooks/useCurrentUser'
 
 export interface Destination {
   id: number
@@ -107,19 +108,27 @@ const packingKey = (tripId: number) => ['packing', tripId]
 const runPackingKey = ['run-packing']
 
 export function useTrips() {
-  return useQuery({ queryKey: tripsKey, queryFn: () => apiGet<Trip[]>('/api/v1/trips/') })
+  const signedIn = useSignedIn()
+  return useQuery({
+    queryKey: tripsKey,
+    queryFn: () => (signedIn ? apiGet<Trip[]>('/api/v1/trips/') : Promise.resolve([])),
+  })
 }
 
 export function useTrip(tripId: number) {
+  const signedIn = useSignedIn()
   return useQuery({
     queryKey: [...tripsKey, tripId],
+    enabled: signedIn,
     queryFn: () => apiGet<Trip>(`/api/v1/trips/${tripId}`),
   })
 }
 
 export function useLatestPacking(tripId: number) {
+  const signedIn = useSignedIn()
   return useQuery({
     queryKey: packingKey(tripId),
+    enabled: signedIn,
     queryFn: async () => {
       try {
         return await apiGet<PackingResponse>(`/api/v1/trips/${tripId}/packing-recommendation`)

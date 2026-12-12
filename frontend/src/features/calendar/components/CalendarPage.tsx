@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ErrorScreen } from '../../../components/ErrorScreen'
+import { useAuth } from '../../auth/hooks/useAuth'
 import { PageLoader } from '../../../components/Status'
 import { ItemImage } from '../../../components/ItemImage'
 import { fromIsoDate, toIsoDate } from '../../../lib/format'
@@ -69,6 +70,7 @@ function Calendar({ entries, outfits, items }: {
     return new Date(now.getFullYear(), now.getMonth(), 1)
   })
   const [selected, setSelected] = useState<string | null>(null)
+  const { requireAuth } = useAuth()
 
   const byDate = useMemo(() => {
     const outfitsById = new Map(outfits.map((outfit) => [outfit.id, outfit]))
@@ -104,7 +106,7 @@ function Calendar({ entries, outfits, items }: {
               date={date}
               day={byDate.get(iso)}
               isToday={iso === today}
-              onOpen={() => setSelected(iso)}
+              onOpen={() => requireAuth(() => setSelected(iso))}
             />
           )
         })}

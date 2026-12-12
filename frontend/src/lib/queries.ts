@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useSignedIn } from '../features/auth/hooks/useCurrentUser'
 import { apiGet } from './api'
 import type { CalendarEntry, ClothingItem, Outfit } from './types'
 
@@ -9,23 +10,26 @@ export const queryKeys = {
 }
 
 export function useClothingItems() {
+  const signedIn = useSignedIn()
   return useQuery({
     queryKey: queryKeys.clothingItems,
-    queryFn: () => apiGet<ClothingItem[]>('/api/v1/clothing-items/'),
+    queryFn: () => (signedIn ? apiGet<ClothingItem[]>('/api/v1/clothing-items/') : Promise.resolve([])),
   })
 }
 
 export function useOutfits() {
+  const signedIn = useSignedIn()
   return useQuery({
     queryKey: queryKeys.outfits,
-    queryFn: () => apiGet<Outfit[]>('/api/v1/outfits/'),
+    queryFn: () => (signedIn ? apiGet<Outfit[]>('/api/v1/outfits/') : Promise.resolve([])),
   })
 }
 
 export function useCalendarEntries() {
+  const signedIn = useSignedIn()
   return useQuery({
     queryKey: queryKeys.calendarEntries,
-    queryFn: () => apiGet<CalendarEntry[]>('/api/v1/calendar-entries/'),
+    queryFn: () => (signedIn ? apiGet<CalendarEntry[]>('/api/v1/calendar-entries/') : Promise.resolve([])),
   })
 }
 
