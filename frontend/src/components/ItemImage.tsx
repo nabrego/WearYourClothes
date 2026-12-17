@@ -5,7 +5,7 @@ import { cn } from '../lib/cn'
 
 const PRELOAD_MARGIN = '300px'
 
-const IMAGE = 'block aspect-square w-full bg-black object-cover'
+const IMAGE = 'block aspect-square w-full bg-black object-contain'
 
 function useNearViewport(element: Element | null) {
   const [near, setNear] = useState(false)

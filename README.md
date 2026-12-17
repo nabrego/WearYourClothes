@@ -1,2 +1,12 @@
-uv run fastapi dev src/main.py to run backend
-bun run dev to run frontend
+# Wear Your Clothes
+A website for keeping track of the clothes in your closet, your outfits, and packing recommendations for your next trip.
+
+# IMPORTANT
+You must have a Google account to sign in!
+Also as a sidenote, images are ran through an openai model to determine the clothing type, originally I wanted to use FashionCLIP for this, however, the model was to big for the VPS.
+
+## Screenshots From Website
+![Outfit Calendar](./screenshots/Calendar.png)
+![Wardrobe](./screenshots/Wardrobe.png)
+![Trip Planning](./screenshots/TripPlanning.png)
+![Dashboard](./screenshots/Dashboard.png)
