@@ -15,7 +15,7 @@ function CitySearch({ value, onChange }: {
   onChange: (place: Destination | null) => void
 }) {
   const [text, setText] = useState('')
-  const { data: matches, error } = useDestinationSearch(text)
+  const { search, results: { data: matches, error } } = useDestinationSearch()
 
   if (value) {
     return (
@@ -38,7 +38,10 @@ function CitySearch({ value, onChange }: {
           required
           autoComplete="off"
           placeholder="Search for a city"
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value)
+            search(event.target.value)
+          }}
         />
       </label>
       {error && <ErrorNotice error={error} />}

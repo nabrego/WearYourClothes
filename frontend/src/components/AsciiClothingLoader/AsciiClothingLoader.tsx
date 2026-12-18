@@ -83,11 +83,6 @@ export function AsciiClothingLoader({
   const height = cellHeight * ROWS;
 
   const clock = useRef(0);
-  const speedRef = useRef(speed);
-
-  useEffect(() => {
-    speedRef.current = speed;
-  }, [speed]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -124,7 +119,7 @@ export function AsciiClothingLoader({
       if (!last) last = now;
       const elapsed = now - last;
       if (elapsed < FRAME_MS - 1) return;
-      clock.current += Math.min(elapsed, 100) * speedRef.current;
+      clock.current += Math.min(elapsed, 100) * speed;
       last = now;
       draw(clock.current);
     };
@@ -149,7 +144,7 @@ export function AsciiClothingLoader({
       cancelAnimationFrame(raf);
       observer?.disconnect();
     };
-  }, [scene, size, height, cellWidth, cellHeight, paused, time]);
+  }, [scene, size, height, cellWidth, cellHeight, paused, time, speed]);
 
   return (
     <div

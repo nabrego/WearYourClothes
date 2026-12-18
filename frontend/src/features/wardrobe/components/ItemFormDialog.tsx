@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useState } from 'react'
+import type { FormEvent, SyntheticEvent } from 'react'
 import { Dialog } from '../../../components/Dialog'
 import { ItemImage } from '../../../components/ItemImage'
 import { ErrorNotice } from '../../../components/Status'
@@ -25,20 +25,8 @@ function imageStatusText(image: ImageRecord | undefined, isUploading: boolean, e
     : 'This photo could not be classified. Choose a type below.'
 }
 
-function usePreviewUrl(file: File | null): string | null {
-  const [url, setUrl] = useState<{ file: File; href: string } | null>(null)
-
-  useEffect(() => {
-    if (!file) return
-    const href = URL.createObjectURL(file)
-    const frame = requestAnimationFrame(() => setUrl({ file, href }))
-    return () => {
-      cancelAnimationFrame(frame)
-      URL.revokeObjectURL(href)
-    }
-  }, [file])
-
-  return url && url.file === file ? url.href : null
+function revokePreviewSource(event: SyntheticEvent<HTMLImageElement>) {
+  URL.revokeObjectURL(event.currentTarget.src)
 }
 
 export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose: () => void }) {
@@ -46,7 +34,7 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
   const { start, isUploading, uploadError, image } = useImageUpload()
   const [file, setFile] = useState<File | null>(null)
   const [chosenType, setChosenType] = useState<string | null>(item?.clothing_type ?? null)
-  const preview = usePreviewUrl(file)
+  const [preview, setPreview] = useState<string | null>(null)
   const editing = Boolean(item)
 
   const suggestion = image?.classification_result?.suggestions?.[0]?.clothing_type
@@ -104,13 +92,23 @@ export function ItemFormDialog({ item, onClose }: { item?: ClothingItem; onClose
             onChange={(event) => {
               const next = event.target.files?.[0]
               if (!next) return
+              if (preview) URL.revokeObjectURL(preview)
               setFile(next)
+              setPreview(URL.createObjectURL(next))
               setChosenType(null)
               start(next)
             }}
           />
         </label>
-        {preview && <img className="max-h-[220px] max-w-full justify-self-start object-contain" src={preview} alt="Selected clothing item" />}
+        {preview && (
+          <img
+            className="max-h-[220px] max-w-full justify-self-start object-contain"
+            src={preview}
+            alt="Selected clothing item"
+            onLoad={revokePreviewSource}
+            onError={revokePreviewSource}
+          />
+        )}
         <p className={hint} role="status">{imageStatusText(image, isUploading, editing, suggestion)}</p>
         {uploadError && <ErrorNotice error={uploadError} />}
 

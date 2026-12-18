@@ -1,5 +1,5 @@
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ApiError, apiGet, apiWrite } from '../../../lib/api'
 import { useSignedIn } from '../../auth/hooks/useCurrentUser'
 
@@ -81,15 +81,16 @@ export interface PackingResponse {
 const SEARCH_DELAY_MS = 300
 const MIN_SEARCH_LENGTH = 2
 
-export function useDestinationSearch(text: string) {
-  const [query, setQuery] = useState(text)
+export function useDestinationSearch() {
+  const [query, setQuery] = useState('')
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(text.trim()), SEARCH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [text])
+  const search = (text: string) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setQuery(text.trim()), SEARCH_DELAY_MS)
+  }
 
-  return useQuery({
+  const results = useQuery({
     queryKey: ['destination-search', query],
     enabled: query.length >= MIN_SEARCH_LENGTH,
     staleTime: Infinity,
@@ -101,6 +102,8 @@ export function useDestinationSearch(text: string) {
       return body.results ?? []
     },
   })
+
+  return { search, results }
 }
 
 const tripsKey = ['trips']

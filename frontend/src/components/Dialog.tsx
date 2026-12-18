@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { buttonQuiet } from './ui'
 import { cn } from '../lib/cn'
@@ -10,18 +10,16 @@ interface DialogProps {
   className?: string
 }
 
-export function Dialog({ title, onClose, children, className }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const pressedBackdrop = useRef(false)
+function openAsModal(dialog: HTMLDialogElement | null) {
+  if (dialog && !dialog.open) dialog.showModal()
+}
 
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-  }, [])
+export function Dialog({ title, onClose, children, className }: DialogProps) {
+  const pressedBackdrop = useRef(false)
 
   return (
     <dialog
-      ref={ref}
+      ref={openAsModal}
       className={cn('m-auto w-[min(680px,calc(100vw-32px))] overflow-clip rounded-md border border-mid bg-black p-0 text-light backdrop:bg-black/70', className)}
       aria-label={title}
       onClose={onClose}
