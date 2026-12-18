@@ -3,7 +3,8 @@ A website for keeping track of the clothes in your closet, your outfits, and pac
 
 # IMPORTANT
 You must have a Google account to sign in!
-Also as a sidenote, images are ran through an openai model to determine the clothing type, originally I wanted to use FashionCLIP for this, however, the model was to big for the VPS.
+
+Also as a side note, images are ran through an openai model to determine the clothing type, originally I wanted to use FashionCLIP for this, however, the model was too big for the VPS.
 
 ## Screenshots From Website
 ![Outfit Calendar](./screenshots/Calendar.png)
